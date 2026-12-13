@@ -5,7 +5,7 @@ export const logo = `<a class="brand" href="/" aria-label="ChemVault home"><img 
 
 export function searchBox(action='/search', label='Search chemistry', value='') {
   return `<form role="search" class="search-box" action="${action}">
-    ${icon('search',23)}<input type="search" name="q" maxlength="300" autocomplete="off" aria-label="${esc(label)}" value="${esc(value)}" placeholder="Search a name, formula, topic or identifier">
+    ${icon('search',23)}<input type="search" name="q" maxlength="300" autocomplete="off" aria-label="${esc(label)}" value="${esc(value)}" placeholder="Name or formula">
     <button class="btn primary" aria-label="Search" type="submit"><span>Search</span>${icon('arrow-right',20)}</button>
   </form>`;
 }
@@ -16,7 +16,7 @@ function header(path) {
     ${logo}
     <nav aria-label="Main navigation">${sections.map(([url,title])=>`<a ${url===current?'aria-current="page"':''} href="${url}">${title}</a>`).join('')}</nav>
     <div class="mast-actions">
-      <button class="nav-search" type="button" data-action="global-search" aria-label="Search chemistry">${icon('search',19)}<span>Search</span><kbd>/</kbd></button>
+      <a class="nav-search" href="/search" data-action="global-search" aria-label="Search chemistry">${icon('search',19)}<span>Search</span><kbd>/</kbd></a>
       ${current==='/workbench'?'<a class="btn subtle" href="/help" aria-label="Workbench help">'+icon('circle-help')+'<span>Help</span></a>':'<a class="btn subtle" href="/workbench?open=file" aria-label="Import file">'+icon('upload',17)+'<span>Import file</span></a>'}
     </div></div></header>`;
 }

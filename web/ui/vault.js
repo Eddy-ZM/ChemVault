@@ -1,0 +1,153 @@
+import {
+  listWorkspaceSummaries, getWorkspace, saveWorkspace, purgeWorkspace, listFavorites, setFavorite,
+  hasLegacyData, migrateLegacy, listLegacy, exportVault,
+} from '../vault/index.js';
+import { exportOptions, openFile } from '../editor/files.js';
+import { button, tool, esc, icon } from './html.js';
+import { $, onAction, notice, dateLabel, modal, savedURL, download, errorMessage, confirmAction, fetchData, updateStatus } from './common.js';
+
+function empty(title, message, link, href, glyph) {
+  return `<div class="panel empty"><div class="symbol">${icon(glyph,27)}</div>
+    <h2>${title}</h2><p>${message}</p><a class="btn primary" href="${href}">${link} ${icon('arrow-right')}</a></div>`;
+}
+
+function workItem(row, index) {
+  const {title,id,updatedAt,method,deletedAt}=row;
+  return `<li class="vault-item" data-index="${index}">
+    <div class="symbol">${icon(deletedAt?'trash-2':'box',23)}</div>
+    <div class="item-name">
+      ${deletedAt?`<strong>${esc(title)}</strong>`:`<a href="${savedURL(id)}">${esc(title)}</a>`}
+      <span>${esc(method)} · ${row.atomCount} atoms</span>
+    </div>
+    <time datetime="${esc(updatedAt)}">${dateLabel(updatedAt)}</time>
+    <div class="actions">${deletedAt?button('restore','Restore','undo-2')+button('purge','Delete forever','trash-2'):
+      button('rename','Rename','pencil')+tool('export','Export '+title,'download')+tool('trash','Move '+title+' to trash','trash-2')}</div>
+  </li>`;
+}
+function favoriteItem(row,i) {
+  return `<li class="vault-item" data-index="${i}"><div class="symbol">${icon('bookmark',22)}</div>
+    <div class="item-name"><a href="${esc(row.url)}">${esc(row.title)}</a><span>${esc(row.key.split(':')[0])}</span></div>
+    ${tool('unfavorite','Remove '+row.title+' from favorites','bookmark-minus')}</li>`;
+}
+
+function rename(row) {
+  const dlg=modal('Rename workspace',`<form>
+    <label>Workspace name<input type="text" required maxlength="200" value="${esc(row.title)}" autofocus></label>
+    <div class="actions end"><button type="submit" class="btn primary">Save name</button></div></form>`);
+  const field=$('input',dlg);
+  field.select();
+  $('form',dlg).onsubmit=e=>{
+    e.preventDefault();
+    if (!field.value.trim()) { field.focus(); return; }
+    dlg.close('rename');
+  };
+  return new Promise(resolve=>dlg.addEventListener('close',()=>resolve(dlg.returnValue==='rename'?field.value.trim():null),{once:true}));
+}
+
+export async function startVault(root) {
+  const body=$('#vault-content'), state=$('#vault-status');
+  const backup=$('[data-action="backup"]',root);
+  let tab='Workspaces', groups={}, limit=35, migrationError=false;
+  async function refresh() {
+    const [all,favorites,legacy]=await Promise.all([listWorkspaceSummaries(),listFavorites(),listLegacy()]);
+    groups={Workspaces:all.filter(w=>!w.deletedAt),Favorites:favorites,Trash:all.filter(w=>w.deletedAt)};
+    if (legacy.length) groups['Earlier records']=legacy;
+    backup.disabled=migrationError||!Object.values(groups).some(g=>g.length);
+    render();
+  }
+  function render() {
+    const rows=groups[tab];
+    const tabs=Object.entries(groups).map(([key,list])=>
+      `<button type="button" data-action="tab" data-name="${key}" aria-pressed="${key===tab}">${key} <span>${list.length}</span></button>`).join('');
+    const emptyStates={
+      Workspaces:()=>empty('Start your first workspace','Open a structure and save your measurements, annotations and notes here.','Open Workbench','/workbench','notebook-pen'),
+      Favorites:()=>empty('No favorites yet','Use Save on a molecule or knowledge page to keep a shortcut.','Explore knowledge','/knowledge','bookmark'),
+      Trash:()=>empty('The trash is empty','Workspaces you move here can be restored.','Browse molecules','/molecules','trash-2'),
+    };
+    const intro={Workspaces:'Recently updated',Favorites:'Saved references',Trash:'Items here still use storage. Permanent deletion cannot be undone.',
+      'Earlier records':'Recovered from the previous site. The backup preserves the originals, including records that cannot be displayed.'};
+    const item=tab==='Favorites'?favoriteItem:tab==='Earlier records'?
+      row=>`<li><details><summary>${esc(row.title)}</summary><p>${esc(row.body)}</p></details></li>`:workItem;
+    body.innerHTML=`<div class="tabs" role="group" aria-label="My Vault sections">${tabs}</div>
+      ${rows.length?`<h2 class="list-intro">${intro[tab]}</h2><ul class="vault-list panel">${rows.slice(0,limit).map(item).join('')}</ul>
+        ${rows.length>limit?button('more','Show more','plus'):''}`:emptyStates[tab]()}`;
+  }
+  const rowFor=el=>groups[tab][Number(el.closest('li').dataset.index)];
+  async function current(row) {
+    const w=await getWorkspace(row.id);
+    if (!w || w.revision!==row.revision) {
+      await refresh();
+      throw new Error('This workspace changed in another tab. Review the updated list and try again.');
+    }
+    return w;
+  }
+  async function mutate(row,patch,message) {
+    const w=await current(row);
+    await saveWorkspace({...w,...patch});
+    await refresh();
+    notice(message);
+  }
+  async function backupVault(el) {
+    const ctrl=new AbortController();
+    const dlg=modal('Export full backup',`<p>The file contains private notes, original files, attachments, favorites, earlier records and items in the trash. It is not encrypted.</p>
+      <p role="status"></p><div class="actions end">${button('cancel','Cancel')}${button('confirm','Download backup','download','primary')}</div>`);
+    dlg.addEventListener('close',()=>ctrl.abort(),{once:true});
+    $('[data-action="cancel"]',dlg).onclick=()=>dlg.close();
+    $('[data-action="confirm"]',dlg).onclick=async e=>{
+      const btn=e.currentTarget;
+      btn.disabled=true; el.disabled=true;
+      updateStatus($('[role=status]',dlg),'Preparing your backup…');
+      try {
+        const data=await exportVault({signal:ctrl.signal});
+        ctrl.signal.throwIfAborted();
+        download('ChemVault-'+new Date().toISOString().slice(0,10)+'.cvault',data);
+        dlg.close(); notice('Backup download requested. Keep the file somewhere safe.');
+      } catch(error) {
+        if (!ctrl.signal.aborted) updateStatus($('[role=status]',dlg),errorMessage(error),'error');
+      } finally { btn.disabled=false; el.disabled=false; }
+    };
+  }
+  const reFocus=()=>$('[data-action="tab"][aria-pressed="true"]',body)?.focus({preventScroll:true});
+  onAction(root,{
+    tab(el){ tab=el.dataset.name;limit=35;render();reFocus(); },
+    more(){ limit+=35;render();reFocus(); },
+    async rename(el) {
+      const row=rowFor(el);
+      const title=await rename(row);
+      if (title && title!==row.title) { await mutate(row,{title},'Workspace renamed.');reFocus(); }
+    },
+    async trash(el) { await mutate(rowFor(el),{deletedAt:new Date().toISOString()},'Moved to Trash. Restore it from My Vault.');reFocus(); },
+    async restore(el) { await mutate(rowFor(el),{deletedAt:null},'Workspace restored.');reFocus(); },
+    async purge(el) {
+      const row=rowFor(el);
+      if (!await confirmAction('Delete permanently?',`“${row.title}” and its local notes and files will be deleted from this browser. You cannot undo this.`,'Delete forever')) return;
+      await purgeWorkspace(row.id,row.revision);await refresh();reFocus();notice('Workspace permanently deleted.');
+    },
+    async export(el){ exportOptions(await current(rowFor(el))); },
+    async unfavorite(el) { await setFavorite(rowFor(el),false);await refresh();reFocus();notice('Removed from favorites.'); },
+    backup:backupVault,
+    'restore-backup':()=>openFile({backupOnly:true,onRestore:data=>{
+      tab='Workspaces';
+      refresh().then(()=>{
+        updateStatus(state,`Imported ${data.workspaces.length} workspaces, ${data.favorites.length} new favorites and ${data.legacy.length} earlier data sets. Existing items were kept.`,'success');
+        reFocus();
+      }).catch(err=>notice(errorMessage(err),'error'));
+    }}),
+    retry:()=>location.reload(),
+  });
+  if (hasLegacyData()) {
+    let index=[];
+    try { index=await fetchData('/v1/catalog.json'); }
+    catch { updateStatus(state,'Unable to match earlier favorites. Retry when online. Originals are preserved.','pending'); }
+    try {
+      const {imported}=await migrateLegacy(index);
+      if (imported && index.length) updateStatus(state,'Earlier records were recovered. The originals have been kept.','success');
+    } catch (error) {
+      migrationError=true;
+      updateStatus(state,errorMessage(error)+' Earlier records were left in place. Reload to retry before exporting a full backup.','error');
+    }
+  }
+  await refresh();
+  $('[data-action="restore-backup"]',root).disabled=false;
+  window.addEventListener('pageshow',e=>{if(e.persisted) refresh().catch(err=>notice(errorMessage(err),'error'));});
+}

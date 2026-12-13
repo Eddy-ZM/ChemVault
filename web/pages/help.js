@@ -1,0 +1,31 @@
+import { page } from './shell.js';
+import { icon } from '../ui/html.js';
+
+export function help() {
+  return page({path:'/help',kind:'help',title:'Using ChemVault',description:'How to read a guide, work with a structure, save and back up a local workspace.',
+    content:`<article><h1>Using ChemVault</h1>
+      <p class="lead">Start in your browser. You do not need an account.</p>
+      <section><h2>Explore a structure</h2>
+        <ol><li>Open <a href="/knowledge/cyclohexane-chair">The cyclohexane chair</a>. Choose <strong>Open in Workbench</strong> to load the illustrated conformer with its two example annotations.</li>
+        <li>Drag to rotate, or focus the structure and use the arrow keys. Use + and − to zoom. Reset view returns to the original angle.</li>
+        <li>Select C1 and C2 on the model or in the atom list. Choose <strong>Measure</strong> for the distance. Clear, select C2, C1 and C3, then measure the angle at C1. Only a 3D model with ångström coordinates supports these measurements.</li>
+        <li>Select one or more atoms, choose <strong>Annotate</strong> and add a label. Orange dots indicate annotations. Choose a measurement or label in the notebook to select its atoms again.</li>
+        <li>Write in Notes and name your workspace. Choose <strong>Save</strong> or press Ctrl/⌘ + S. Wait for “Saved in this browser” before leaving. Open it again from <a href="/vault">My Vault</a>.</li></ol>
+      </section>
+      <section><h2>Bring your own file</h2>
+        <p>Choose <a href="/workbench?open=file">Import file</a> for a UTF-8 V2000 MOL or SDF. A file may contain up to 100 records, with up to 500 atoms and 999 bonds each. The file limit is 2 MiB. Select a record to work on. The original file, including other records, stays with the workspace.</p>
+        <p>Use standard 3D headers and coordinates in Å. An unmarked flat drawing is treated as 2D. No conformer or missing bond is inferred. Generated 2D drawings show connectivity. Refer to the original for stereo and radical details. Keep your own copy when exporting from another application.</p>
+        <p>Add supporting files in Notebook. The total limit is 16 files and 8 MiB per workspace including its structure. Each additional file can be up to 5 MiB. Only download files you trust.</p>
+      </section>
+      <section><h2>Keep a portable copy</h2>
+        <p>My Vault is private to this site and browser profile. It does not sync between devices. Browser settings, private sessions and storage limits can cause data loss. If a save fails, keep the tab open and export the workspace.</p>
+        <p>Use <strong>Export</strong> in Workbench to download the current workspace as a .cvault file, including unsaved edits. MOL and SDF carry only the selected structure. SDF also retains record fields.</p>
+        <p>Use <strong>Export full backup</strong> in My Vault for all saved work, original files, attachments, favorites, migrated records and trash. The backup is unencrypted. Keep it private. To restore, choose <strong>Import backup</strong> in the new browser. An existing workspace with the same ID is preserved and the incoming one becomes a separate copy.</p>
+        <p>The vault holds up to 256 workspaces within a 64 MiB backup limit, subject to available storage. Restore deleted items from Trash. Only permanent deletion frees their space.</p>
+      </section>
+      <section><h2>Read the evidence</h2>
+        <p>Catalogue descriptions await review. Generated series entries describe a family and may not identify a single molecule. A computer-generated conformer illustrates one possible geometry. Follow the source links before citing a scientific claim.</p>
+        <p>Search runs on public records. An optional PubChem lookup sends only the query you approve to NCBI. Private notes, structures and files are never used for that lookup.</p>
+        <div class="actions"><a class="btn primary" href="/knowledge">Browse knowledge ${icon('arrow-right')}</a><a class="btn" href="https://docs.chemvault.science/">Product documentation ${icon('arrow-up-right')}</a></div>
+      </section></article>`});
+}

@@ -57,6 +57,7 @@ export function drawFlat(frame, structure, { compact = false, labels = false } =
 
 export function diagram(structure, caption, compact = true) {
   if (!structure?.layout) return '';
+  if (structure.atoms.filter(a=>a.element!=='H').length<2) compact=false;
   const view = { mode:'2d', rotation:[0,0,0,1], zoom: compact ? 1.13 : 1 };
   const frame = frameFor(structure,view,360,240);
   return `<svg class="diagram" viewBox="0 0 360 240" role="img" aria-label="${esc(caption)}">${drawFlat(frame,structure,{compact})}</svg>`;

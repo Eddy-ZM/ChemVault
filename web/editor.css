@@ -105,3 +105,17 @@ body[data-page=workbench] .mast{min-height:68px}
   .view-actions .icon-btn{min-width:32px;padding:4px}
   .stage-actions .segmented .btn{padding:5px 7px}
 }
+@container content (max-width:39em){
+  .toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stage-actions .style-choice{max-width:12rem}
+  .stage-actions .style-choice select{max-width:100%}
+}
+@container content (max-width:17em){
+  .toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .work-name{flex-direction:column;gap:5px;align-items:stretch}
+  #save-state{max-width:100%;text-align:left}
+  .mobile-panels{display:grid;grid-template-columns:repeat(2,1fr)}
+  .mobile-panels [data-action=canvas]{grid-row:1;grid-column:1/-1}
+  .stage-actions .style-choice{order:3;flex-basis:100%}
+  .selection-bar{flex-wrap:wrap}
+}

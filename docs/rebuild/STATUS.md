@@ -6,4 +6,5 @@
 - `data/*.js` 经 record-utils 和 generate-public-index 生成 10,000 条、13 类公开记录。原搜索有站内与外部数据，旧工作台按反应筛选，部分个人数据在 localStorage。模板条目、安全提示及成熟度不能当审核依据。保留原数据契约与旧查询，迁移按 type + id 定位。
 - `npm test` 73/73、`npm run contract:verify`、`npm run build` 基线通过。原始日志在本机 `.cache/rebuild/baseline-*`。预览只用本地绑定。
 - 首次流程已运行。构建静态页与 40 个 PubChem 构象，OpenChemLib Worker 读取，IndexedDB 事务保存。三个引擎运行 `node web/qa/flow.mjs` 从椅式条目进入工作台并操作，刷新、导出后在新上下文恢复，原件、附件和状态逐字段一致。证据在 `.cache/rebuild/flow/`、`b-stage*.log`。阶段测试 100/100。工具链提交 `f4da330`。
-- 下一步接入 My Vault、首页和全局目录，增加经个人库重开及异常流程，检查移动布局、无障碍、性能、迁移与最终预览。
+- 数据与存储 `8457418`，知识条目到工作台 `cc7125b`。首页、公开检索、个人库与 10,003 条详情已接通。三引擎复测含 My Vault 重开，72 个页面与尺寸组合均无横向溢出，24 次 axe 无违规报告。见 `.cache/rebuild/{flow,screens}/`。
+- 本地预览 `http://127.0.0.1:8788`。接下来修正受限渲染和存储提示、核对旧入口与站点地图，完成键盘、触屏、性能和最终构建验收。无外部阻塞。

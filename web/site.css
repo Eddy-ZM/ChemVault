@@ -1,3 +1,4 @@
+@import './collections.css';
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-400.ttf) format("truetype");font-weight:400;font-display:swap}
 @font-face{font-family:Inter;src:url(/assets/fonts/inter-600.ttf) format("truetype");font-weight:600 900;font-display:swap}
 @font-face{font-family:Newsreader;src:url(/assets/fonts/newsreader-500.ttf) format("truetype");font-weight:400 700;font-display:swap}
@@ -103,7 +104,8 @@ dialog::backdrop{background:#17283c66}
 .file-field input{white-space:normal;cursor:pointer}
 #choose-record:not(:empty){margin-bottom:12px}
 
-.masthead{background:var(--surface);border-bottom:1px solid var(--line)}
+.masthead{background:var(--surface);border-bottom:1px solid var(--line);container:header / inline-size}
+main.wrap{container:content / inline-size}
 .mast,.mast nav,.mast-actions,.nav-search,.brand,.footer,.footer nav,.footer>div{display:flex;align-items:center}
 .mast{gap:clamp(20px,5.3vw,84px);min-height:78px}
 .brand{display:inline-flex;gap:5px;font-family:var(--serif);font-size:1.85rem;letter-spacing:-.045em;font-weight:600;color:var(--ink);text-decoration:none;line-height:1;padding-top:6px;white-space:nowrap}
@@ -114,7 +116,8 @@ dialog::backdrop{background:#17283c66}
 .mast nav a[aria-current],.mast nav a:hover,.footer a:hover{color:var(--primary)}
 .mast nav a[aria-current]:after{content:"";height:3px;border-radius:2px;position:absolute;bottom:0;left:0;right:0;background:var(--primary)}
 .mast-actions{margin-left:auto;gap:18px}
-.nav-search{gap:9px;background:transparent;min-height:44px;border-color:transparent;color:var(--muted);font-size:.9rem;padding:7px}
+.nav-search{gap:9px;background:transparent;min-height:44px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:.9rem;padding:7px;font-weight:600;text-decoration:none}
+.nav-search:hover{color:var(--primary);background:var(--tint)}
 kbd{font-family:inherit;font-size:.75rem;line-height:20px;width:22px;border:1px solid var(--line);border-radius:5px}
 .footer{justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:64px;padding:24px 0 36px;border-top:1px solid var(--line)}
 .footer nav,.footer>div{gap:22px;flex-wrap:wrap}
@@ -216,5 +219,43 @@ dt{color:var(--muted)}dd{margin:0}
 @media(max-width:375px){
   :root{--gutter:12px}.preview header>div:first-child{display:grid}
   .mast nav a{font-size:.74rem}
+}
+@container header (max-width:46em){
+  .mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding-top:6px}
+  .mast nav{grid-row:2;grid-column:1/-1;justify-content:space-between;gap:4px}
+  .mast nav a{justify-content:center}
+  .mast-actions .btn span,.nav-search span,.nav-search kbd{display:none}
+}
+@container header (max-width:19em){
+  .mast{display:flex;flex-wrap:wrap;justify-content:center}
+  .mast nav{display:grid;order:3;grid-template-columns:repeat(2,1fr);width:100%}
+  .mast .brand{font-size:1.38rem}
+  .mast-actions{margin:0;justify-content:center}
+  .mast-actions .btn span,.nav-search span{display:inline}
+  .mast-actions .btn,.nav-search{font-size:.78rem;padding:5px}
+}
+@container content (max-width:29em){
+  .intro{display:block}
+  .home .feature-model{margin-top:24px}
+  .home .welcome h1{font-size:clamp(1.55rem,10.6cqw,2.7rem)}
+  .footer .brand{white-space:normal}
+  .search-box .btn span{display:none}
+  .filters{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+  .filters label,.filters select{min-width:0;max-width:100%}
+  .filters select{padding-top:1.7rem}
+  .results,.results.model-results{grid-template-columns:minmax(0,1fr)}
+  .topics>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container content (max-width:16em){
+  .filters,.topics>div,.molecule-tiles{grid-template-columns:minmax(0,1fr)}
+  .result-card,.molecule-tile,.reading-link,.recent-list a{flex-wrap:wrap;display:flex}
+  .result-card .result-description{width:100%}
+  .reader h1,.identity h1,.collection-heading h1,.help h1{font-size:1.65rem}
+  .reader h2,.detail-columns h2,.home h2{font-size:1.3rem}
+  .vault-item .actions{flex-wrap:wrap}
+  .search-box>.ico{display:none}
+}
+@media(min-width:741px) and (max-width:980px){
+  .home .preview-controls{top:auto;bottom:0;right:8px;transform:none}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

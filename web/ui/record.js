@@ -1,4 +1,4 @@
-import { $, onAction, notice, errorMessage, download, updateStatus, fetchData } from './common.js';
+import { $, onAction, notice, errorMessage, download, updateStatus } from './common.js';
 import { atomName, icon, button } from './html.js';
 import { getModel, fromModel } from '../editor/workspace.js';
 import { initialView } from '../view/geometry.js';
@@ -41,6 +41,7 @@ export async function previewModel(root) {
     reset:()=>{ selected=''; scene.update([]); scene.change({...defaults,mode:view.mode}); },
     rotate:()=>scene.rotate(.12,.45),
   });
+  for (const name of ['2d','3d','reset']) action(name).disabled=false;
   sync();
 }
 
@@ -53,10 +54,12 @@ export async function bindDetail(root) {
     fav.setAttribute('aria-label',value?'Remove from favorites':'Save to favorites');
     fav.innerHTML=value?icon('bookmark-check')+' Saved':icon('bookmark')+' Save';
   };
-  fav.disabled=true;
-  try { mark((await listFavorites()).some(f=>f.key===key)); }
-  catch { notice('Favorites are unavailable. You can still read this record and open a structure.','error'); }
-  finally { fav.disabled=false; }
+  async function refreshFavorite() {
+    fav.disabled=true;
+    try { mark((await listFavorites()).some(f=>f.key===key)); }
+    catch { notice('Favorites are unavailable. You can still read this record and open a structure.','error'); }
+    finally { fav.disabled=false; }
+  }
   onAction(root,{
     favorite:async()=>{
       fav.disabled=true;
@@ -80,4 +83,8 @@ export async function bindDetail(root) {
       } finally { el.disabled=false; }
     }
   });
+  const exportRecord=$('[data-action="export-record"]',root);
+  if (exportRecord) exportRecord.disabled=false;
+  window.addEventListener('pageshow',e=>{if(e.persisted) void refreshFavorite();});
+  await refreshFavorite();
 }

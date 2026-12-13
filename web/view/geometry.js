@@ -18,7 +18,7 @@ export function turn(rotation, pitch, yaw, roll = 0) {
 
 export function initialView(key, structure) {
   const q = [0,0,0,1];
-  const rotation = key === 'compound:cyclohexane' ? turn(turn(q, 0, 0, .53), -1.21, 0, -.11)
+  const rotation = key === 'compound:cyclohexane' ? turn(turn(q, 0, 0, .89), -.91, 0, -.09)
     : key === 'compound:caffeine' ? turn(q, -.51, .22, .21)
     : turn(q, -.32, .23, -.12);
   return { mode: structure.dimension === 3 ? '3d' : '2d', style: 'ball', zoom: 1, rotation, labels: false };

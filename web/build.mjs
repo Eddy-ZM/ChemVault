@@ -7,8 +7,13 @@ import { LEGACY_PAGES } from './catalog/legacy.js';
 import { buildLibrary } from './content/library.mjs';
 import { knowledge, molecule } from './pages/detail.js';
 import { page, editor, missing } from './pages/shell.js';
+import { vault } from './pages/vault.js';
+import { home } from './pages/home.js';
+import { help } from './pages/help.js';
+import { browse } from './pages/browse.js';
+import { diagram } from './view/drawing.js';
 
-const icons = `arrow-up-right arrow-right arrow-left arrow-down arrow-up search upload book-open file-down folder-open save box
+const icons = `arrow-up-right arrow-right arrow-left arrow-down arrow-up search upload book-open file-down folder-open save box chart-no-axes-column
   chevron-right chevron-left chevron-down bookmark bookmark-check circle-alert circle-help x plus minus pencil-line mouse-pointer-2
   ruler tag tags download notebook-pen panel-right-close panel-left-close panel-left panel-right rotate-ccw rotate-cw file-up
   paperclip list maximize refresh-cw move-3d rotate-3d flask-conical atom network microscope folder-heart trash-2 pencil undo-2
@@ -25,7 +30,7 @@ function sprite() {
 
 export async function bundle(out) {
   await build({
-    entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/site.css','web/editor.css'],
+    entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js','web/site.css','web/editor.css'],
     outdir:path.join(out,'v1'),outbase:'web',chunkNames:'assets/[name]-[hash]',assetNames:'assets/[name]-[hash]',
     format:'esm',target:['es2022'],bundle:true,splitting:true,minify:true,legalComments:'eof',
     external:['/assets/*'],
@@ -55,14 +60,22 @@ export async function buildProduct(out) {
     const slug=key.slice(9);
     write('v1/models/'+slug+'.json',JSON.stringify(model));
     write('v1/files/'+slug+'.sdf',Buffer.from(model.attachment.base64,'base64'));
+    const svg=diagram(model.structure,model.title);
+    if (!svg) throw new Error('Missing layout for '+key);
+    write('v1/drawings/'+slug+'.svg',svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" '));
   }
   const summary={...migrated.summary,added:records.length-source.records.length,publicRecords:records.length,linkedModels:models.size};
   write('v1/migration.json',JSON.stringify(summary,null,2));
   write('v1/catalog.json',JSON.stringify(index));
+  write('v1/knowledge.json',JSON.stringify(index.filter(r=>r.type!=='compound')));
   console.log('V1 public migration',summary);
+  write('index.html',home(records,models));
+  write('help.html',help());
+  for (const kind of ['knowledge','molecules','search']) write(kind+'.html',browse(kind,index));
   write('workbench.html',editor());
+  write('vault.html',vault());
   write('404.html',missing());
-  write('archive/research.html',fs.readFileSync('pages/research.html'));
+  write('archive/research.html',fs.readFileSync('pages/research.html','utf8').replace(/href="([a-z-]+\.html)/g,'href="/pages/$1'));
   for (const slug of LEGACY_PAGES) {
     write('pages/'+slug+'.html',page({path:'/pages/'+slug,kind:'legacy',noindex:true,
       title:'Opening your record',description:'Find the updated location for this chemistry record.',

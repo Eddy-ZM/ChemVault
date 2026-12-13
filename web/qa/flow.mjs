@@ -28,7 +28,10 @@ for (const name of process.argv.length>2?process.argv.slice(2):Object.keys(engin
   const extra=Buffer.from([0,1,3,254,255,60,100,62]);
   try {
     p=await create();
-    await p.goto('/knowledge/cyclohexane-chair');
+    await p.goto('/');
+    await p.locator('main input[name=q]').fill('cyclohexane');
+    await p.locator('main .search-box button').click();
+    await p.locator('#match-list:not([aria-busy]) a[href="/knowledge/cyclohexane-chair"]').click();
     await p.locator('.preview .viewer canvas:not([hidden])').first().waitFor();
     await screenshot('guide');
     await p.getByRole('link',{name:'Open in Workbench'}).click();
@@ -73,6 +76,12 @@ for (const name of process.argv.length>2?process.argv.slice(2):Object.keys(engin
       assert.equal(await p.locator('img[src=x]').count(),0);
     }
     await verifyPage();
+    await p.getByRole('link',{name:'My Vault',exact:true}).click();
+    await p.locator('.vault-list .item-name a').first().waitFor();
+    await screenshot('vault');
+    await p.locator('.vault-list').getByRole('link',{name:'The cyclohexane chair',exact:true}).click();
+    await p.waitForURL(url);
+    await verifyPage();
     await screenshot('workbench');
     const getBackup=async suffix=>{
       await btn('Export').click();
@@ -102,7 +111,7 @@ for (const name of process.argv.length>2?process.argv.slice(2):Object.keys(engin
     assert.deepEqual(errors,[]);
     const report={engine:name,version:browser.version(),source:after.source.version,atomCount:after.structure.atoms.length,
       measurementCount:after.measurements.length,annotations:after.annotations.length,files:after.attachments.length,
-      newContextIdentical:true,externalRequests:requests.length,scriptErrors:errors.length};
+      vaultReopened:true,newContextIdentical:true,externalRequests:requests.length,scriptErrors:errors.length};
     results.push(report);
     console.log(report);
   } catch(error) {

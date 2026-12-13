@@ -10,6 +10,9 @@ export const tool = (action, label, glyph, extra = '') =>
   `<button type="button" class="icon-btn" data-action="${action}" aria-label="${esc(label)}" title="${esc(label)}" ${extra}>${icon(glyph)}</button>`;
 
 export function linkToSource({ label, url }) {
+  if (/^\/(knowledge|molecules)\/[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(url)) {
+    return `<a class="source-link" href="${esc(url)}">${esc(label)}</a>`;
+  }
   try {
     const parsed = new URL(url, 'https://chemvault.science');
     if (parsed.protocol === 'https:' && !parsed.username && !parsed.password) {

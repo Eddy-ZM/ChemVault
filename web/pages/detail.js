@@ -4,7 +4,7 @@ import { diagram } from '../view/drawing.js';
 import { page } from './shell.js';
 
 export function bookmark() {
-  return button('favorite','Save','bookmark','', 'aria-pressed="false" aria-label="Save to favorites"');
+  return button('favorite','Save','bookmark','', 'disabled aria-pressed="false" aria-label="Save to favorites"');
 }
 function sourceList(record) {
   return `<section class="sources" id="sources"><h2>Sources</h2>
@@ -23,13 +23,13 @@ export function preview(model, {guide=false,home=false,mode='3d'}={}) {
   return `<section class="preview ${home?'feature-model':''}" data-model="${esc(model.source.recordKey)}" data-mode="${mode}" aria-label="${esc(label)} interactive structure">
     <header>
       <div><a class="model-title" href="${esc(model.url)}">${esc(label)}</a><span class="model-formula">${formula(model.formula)}</span></div>
-      <div class="segmented">${button('2d','2D',null,'','aria-pressed="'+(mode==='2d')+'"')}${button('3d','3D',null,'','aria-pressed="'+(mode==='3d')+'"')}</div>
+      <div class="segmented">${button('2d','2D',null,'','disabled aria-pressed="'+(mode==='2d')+'"')}${button('3d','3D',null,'','disabled aria-pressed="'+(mode==='3d')+'"')}</div>
     </header>
     <div class="model-scene">
       <div class="viewer" tabindex="0" role="group" aria-label="${esc(label)}. Drag or use the arrow keys to rotate. Use plus and minus to zoom.">${diagram(model.structure,model.title+' connectivity',false)}</div>
       <div class="preview-controls">
-        <button type="button" class="icon-btn" data-action="rotate" aria-label="Rotate structure">${icon('rotate-cw',18)}</button>
-        <button type="button" class="icon-btn" data-action="reset" aria-label="Reset view">${icon('maximize',18)}</button>
+        <button disabled type="button" class="icon-btn" data-action="rotate" aria-label="Rotate structure">${icon('rotate-cw',18)}</button>
+        <button disabled type="button" class="icon-btn" data-action="reset" aria-label="Reset view">${icon('maximize',18)}</button>
       </div>
     </div>
     <footer><span class="model-tip" role="status">${icon('move-3d',17)} ${mode==='3d'?'Drag to rotate':'2D connectivity'}</span>${linkedModel(model,guide)}</footer>
@@ -86,7 +86,7 @@ export function molecule(r,m) {
         <div class="kicker">${r.generated?'Series entry':'Molecule record'}</div>
         <h1>${esc(r.title)}</h1><div class="meta">${r.formula?`<strong class="formula">${formula(r.formula)}</strong>`:''} ${status(r)}</div>
         <p class="lead">${esc(r.summary)}</p>
-        <div class="actions">${m?linkedModel(m):''}${bookmark()}${button('export-record','Export','download')}</div>
+        <div class="actions">${m?linkedModel(m):''}${bookmark()}${button('export-record','Export','download','','disabled')}</div>
         <dl class="facts">
           ${row('Also known as',aliases.join(' · '))}${row('CAS RN · catalogue',cas)}
           ${ident?row('PubChem CID',ident.CID)+row('InChIKey',ident.InChIKey,true)+row('SMILES',ident.SMILES,true):row('Other identifiers',r.identifiers.filter(x=>x!==cas).join(' · '))}
