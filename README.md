@@ -4,15 +4,21 @@ ChemVault is a chemistry knowledge and research-workflow product for finding sci
 
 ## Website
 
-The ChemVault website provides a public chemistry knowledge layer and the main entry point to the ChemVault product suite.
+Browse **Knowledge** to read about chemistry and **Molecules** to search by name, formula, synonym or identifier. Search results keep different chemical identities separate. A record shows its sources, review status and any available structural models. Generated catalogue entries are marked for review.
 
-### Chemistry search and records
+### Follow a structure into Workbench
 
-- Search compounds, reagents, reactions, mechanisms, materials, methods, dossiers, literature, and source records.
-- Filter results by record type, scientific domain, topic, and research intent.
-- Open structured record pages with identifiers, summaries, linked context, credibility notes, safety guidance, and research-oriented next steps.
-- Browse dedicated reagent, materials, mechanism, spectroscopy, methods, reproducibility, academic-library, and research-dossier surfaces.
-- Use stable public record pages and a multilingual public record index for reference and sharing.
+1. Search for cyclohexane and read **The cyclohexane chair**. Choose **Open in Workbench** to load the article’s model and its two hydrogen labels.
+2. Choose C1 and C2 in the atom list and select **Measure**. Clear the selection, then choose C2, C1 and C3 for the angle at C1. Add an annotation and notes, then save. On a phone use the **Atoms**, **Structure** and **Notes** panels.
+3. Refresh and reopen the saved record in **My Vault**. Export a `.cvault` file and import it in a new browser profile. For all saved work, trash, attachments, favorites and recovered records, use **Export full backup**. Keep these unencrypted files private.
+
+You can also open your own V2000 MOL or SDF. Pick a record from multi-record files. Physical measurements require a 3D model with coordinates in ångströms. The [format guide](docs/rebuild/chemistry.md) describes the limits.
+
+No sign-in is needed. Clearing site data or switching browser, host or port can make [locally saved work](docs/rebuild/storage.md) inaccessible. External lookup sends the chosen public search term to PubChem only when requested.
+
+See the [local preview guide](docs/rebuild/architecture.md) and [V1 review](docs/rebuild/STATUS.md) for setup, migration notes and test results.
+
+## Connected services
 
 ### Research and product workspaces
 

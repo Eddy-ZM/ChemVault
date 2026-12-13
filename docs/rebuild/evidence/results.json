@@ -1,0 +1,538 @@
+{
+  "commit": "069bba09067b22a02c8f6056a8d7589e9ae4e287",
+  "tests": {
+    "workingCopy": {
+      "tests": 103,
+      "pass": 103,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0
+    },
+    "archive": {
+      "tests": 97,
+      "pass": 97,
+      "fail": 0,
+      "skipped": 0,
+      "cancelled": 0,
+      "todo": 0
+    }
+  },
+  "contract": {
+    "contract": "public-record-index-v1",
+    "authority": "ChemVault/chemvault",
+    "sha256": "a1b6f08326c28ee38871badf3cd966c317488f97a05925f5af276da38f4ae5ed"
+  },
+  "build": {
+    "files": 10296,
+    "bytes": 89791317,
+    "details": 10003,
+    "publicDetails": 597,
+    "generated": 9406,
+    "models": 40,
+    "legacy": 13,
+    "sitemap": 619,
+    "secondary": 18,
+    "failures": {},
+    "builtAt": "2026-12-13T15:05:37.349Z",
+    "ok": true
+  },
+  "archiveBuild": {
+    "files": 10296,
+    "bytes": 89791317,
+    "details": 10003,
+    "publicDetails": 597,
+    "generated": 9406,
+    "models": 40,
+    "legacy": 13,
+    "sitemap": 619,
+    "secondary": 18,
+    "failures": {},
+    "builtAt": "2026-12-13T15:08:27.169Z",
+    "ok": true
+  },
+  "migration": {
+    "input": 10000,
+    "output": 10000,
+    "merged": 0,
+    "needsReview": 10000,
+    "byType": {
+      "reaction": 32,
+      "reactant": 25,
+      "reagent": 300,
+      "compound": 9478,
+      "material": 49,
+      "route": 38,
+      "mechanism": 32,
+      "concept": 22,
+      "source": 7,
+      "research-case": 4,
+      "dossier": 4,
+      "method": 5,
+      "spectroscopy": 4
+    },
+    "byDisposition": {
+      "reference": 384,
+      "family": 9406,
+      "reagent-template": 210
+    },
+    "withSourceLinks": 75,
+    "alternativeRoutes": 2,
+    "safetyProfilesWithheld": 9869,
+    "maturityScoresWithheld": 81,
+    "added": 3,
+    "publicRecords": 10003,
+    "linkedModels": 40
+  },
+  "flow": [
+    {
+      "engine": "chromium",
+      "version": "149.0.7827.55",
+      "source": "pc-00001f8e00000001-v1",
+      "atomCount": 18,
+      "measurementCount": 2,
+      "annotations": 3,
+      "files": 2,
+      "vaultReopened": true,
+      "newContextIdentical": true,
+      "externalRequests": 0,
+      "scriptErrors": 0
+    },
+    {
+      "engine": "firefox",
+      "version": "151.0",
+      "source": "pc-00001f8e00000001-v1",
+      "atomCount": 18,
+      "measurementCount": 2,
+      "annotations": 3,
+      "files": 2,
+      "vaultReopened": true,
+      "newContextIdentical": true,
+      "externalRequests": 0,
+      "scriptErrors": 0
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "source": "pc-00001f8e00000001-v1",
+      "atomCount": 18,
+      "measurementCount": 2,
+      "annotations": 3,
+      "files": 2,
+      "vaultReopened": true,
+      "newContextIdentical": true,
+      "externalRequests": 0,
+      "scriptErrors": 0
+    }
+  ],
+  "archiveFlow": [
+    {
+      "engine": "chromium",
+      "version": "149.0.7827.55",
+      "source": "pc-00001f8e00000001-v1",
+      "atomCount": 18,
+      "measurementCount": 2,
+      "annotations": 3,
+      "files": 2,
+      "vaultReopened": true,
+      "newContextIdentical": true,
+      "externalRequests": 0,
+      "scriptErrors": 0
+    },
+    {
+      "engine": "firefox",
+      "version": "151.0",
+      "source": "pc-00001f8e00000001-v1",
+      "atomCount": 18,
+      "measurementCount": 2,
+      "annotations": 3,
+      "files": 2,
+      "vaultReopened": true,
+      "newContextIdentical": true,
+      "externalRequests": 0,
+      "scriptErrors": 0
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "source": "pc-00001f8e00000001-v1",
+      "atomCount": 18,
+      "measurementCount": 2,
+      "annotations": 3,
+      "files": 2,
+      "vaultReopened": true,
+      "newContextIdentical": true,
+      "externalRequests": 0,
+      "scriptErrors": 0
+    }
+  ],
+  "navigation": [
+    {
+      "engine": "chromium",
+      "version": "149.0.7827.55",
+      "preview": "http://127.0.0.1:8788",
+      "status": "passed",
+      "checks": [
+        "delayed controls, favorite, export and reload",
+        "names, aliases, identifiers and ambiguous formula selection",
+        "filters, pagination, history, refresh and generated series",
+        "private note isolation, global search, empty and clear",
+        "404, index failure and retry",
+        "no implicit or invalid external search",
+        "explicit mocked PubChem failure, retry, cache and CID miss preserve local matches",
+        "cancellation, timeout and rate limit preserve local matches",
+        "legacy redirects"
+      ],
+      "legacyRoutes": 19,
+      "unexpectedExternal": 0,
+      "scriptOrPrivacyErrors": 0,
+      "mockedResponses": [
+        500,
+        200,
+        404,
+        "cancelled",
+        "timed out",
+        429
+      ]
+    },
+    {
+      "engine": "firefox",
+      "version": "151.0",
+      "preview": "http://127.0.0.1:8788",
+      "status": "passed",
+      "checks": [
+        "delayed controls, favorite, export and reload",
+        "names, aliases, identifiers and ambiguous formula selection",
+        "legacy redirects"
+      ],
+      "legacyRoutes": 1,
+      "unexpectedExternal": 0,
+      "scriptOrPrivacyErrors": 0,
+      "mockedResponses": []
+    },
+    {
+      "engine": "webkit",
+      "version": "26.5",
+      "preview": "http://127.0.0.1:8788",
+      "status": "passed",
+      "checks": [
+        "delayed controls, favorite, export and reload",
+        "names, aliases, identifiers and ambiguous formula selection",
+        "legacy redirects"
+      ],
+      "legacyRoutes": 1,
+      "unexpectedExternal": 0,
+      "scriptOrPrivacyErrors": 0,
+      "mockedResponses": []
+    }
+  ],
+  "live": {
+    "requests": [
+      "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/caffeine/property/Title,MolecularFormula,InChIKey/JSON"
+    ],
+    "statuses": [
+      200
+    ],
+    "errors": [],
+    "outcome": "Look up a name or CID in PubChem\n\nChoosing Search PubChem sends “caffeine” to NCBI PubChem. Only the public query is sent. No files, notes or local results are included.\n\nSearch PubChem\n\nPubChem records · up to 10 results\n\nCaffeine · CID 2519 \nC8H10N4O2 · RYYVLZVUVIJVGH-UHFFFAOYSA-N",
+    "local": 1
+  },
+  "recovery": {
+    "engine": "chromium",
+    "version": "149.0.7827.55",
+    "origin": "http://127.0.0.1:8788",
+    "passed": [
+      "Keyboard retry after a quota failure cleared the warning, retained focus and restored the saved draft on reload",
+      "Quota failure kept the previous commit and exported the pending edits and attachment",
+      "Cancelling file replacement and navigation preserved unsaved edits",
+      "Interrupted migration retried once, kept the old text inert and matched only the reagent favorite",
+      "Public search kept private records, notes and workspace names out of matching public results",
+      "Renamed, moved to trash, cancelled permanent deletion, restored, reopened and exported a full vault",
+      "Unknown schema and truncated backups left the empty vault unchanged",
+      "Fresh-context restore preserved the complete backup byte for byte, rejected corruption and allowed confirmed trash removal",
+      "Reimporting the emergency backup created a separate copy and preserved the original",
+      "An edit from a stale tab could be exported without overwriting the newer revision",
+      "Blocked IndexedDB offered recovery, allowed emergency export and restored in a new browser context"
+    ],
+    "errors": [],
+    "matchingBackup": {
+      "bytes": 25279,
+      "sha256": "2983b8709a9d524299bc360691a7df042e9a29d66f7053c8bdf32dd744d21625"
+    },
+    "ok": true
+  },
+  "archiveRecovery": {
+    "origin": "http://127.0.0.1:8790",
+    "ok": true,
+    "checks": 11,
+    "matchingBackup": {
+      "bytes": 25279,
+      "sha256": "b7db69129accb12f06b73f21c1ae9da0543e454e6a3db7b262426d12055034c8"
+    }
+  },
+  "structure": {
+    "browser": "Chromium 149.0.7827.55",
+    "rejected": [
+      "unknown.xyz",
+      "empty.mol",
+      "broken.mol",
+      "unsupported.mol",
+      "missing.mol",
+      "incomplete.sdf",
+      "oversize.sdf",
+      "too-many.sdf",
+      "atom-limit.mol"
+    ],
+    "roundTrips": [
+      {
+        "format": "mol",
+        "dimension": 2,
+        "atoms": 4,
+        "bonds": 3,
+        "identicalSourceAndGeometry": true
+      },
+      {
+        "format": "sdf",
+        "dimension": 3,
+        "atoms": 3,
+        "bonds": 2,
+        "identicalSourceAndGeometry": true
+      }
+    ],
+    "webgl": {
+      "available": true,
+      "software": true,
+      "lossTriggered": true,
+      "contextLoss": "Software view, pointer selection, rotation, measurement, backup and save retained",
+      "initiallyDisabled": "Software view, pointer selection, rotation, measurement, backup and save retained",
+      "bothCanvasAPIsDisabled": "SVG retained with 3D unavailable"
+    },
+    "externalRequests": 0,
+    "privateRequests": 0,
+    "writesToServer": 0,
+    "pageErrors": 0,
+    "cancelKeptUnsavedNotes": true,
+    "multiRecord": {
+      "count": 2,
+      "selected": 2,
+      "originalBytes": 5170,
+      "angle": "103.980°",
+      "wholeWorkspaceRestoredInNewContext": true
+    }
+  },
+  "interaction": {
+    "browser": "149.0.7827.55",
+    "checks": [
+      "Skip link, modified shortcut, modal focus and Escape return",
+      "Keyboard-only atom selection, distance, angle and annotation",
+      "2D mapping, rotation, zoom, keyboard save and restored notes",
+      "Continue working and a saved vault record",
+      "390 touch tap, drag, panels, measurement, save and reopen",
+      "320 touch tap, drag, panels, measurement, save and reopen",
+      "768 touch tap, drag, panels, measurement, save and reopen",
+      "Loading status and server-rendered first paint with scripting disabled",
+      "Computed text, status, selection and focus contrast"
+    ],
+    "touch": [
+      {
+        "width": 390,
+        "height": 844,
+        "targetsBelow44": []
+      },
+      {
+        "width": 320,
+        "height": 760,
+        "targetsBelow44": []
+      },
+      {
+        "width": 768,
+        "height": 1024,
+        "targetsBelow44": []
+      }
+    ],
+    "errors": [],
+    "contrast": {
+      "text/bg": 10.38,
+      "ink/surface": 14.28,
+      "muted/bg": 5.57,
+      "muted/canvas": 5.37,
+      "primary/selected": 6.9,
+      "surface/primary": 7.93,
+      "error/bg": 6.98,
+      "success/bg": 6.72,
+      "pending/bg": 6.32,
+      "focus/surface": 6.04
+    },
+    "accessibility": [
+      {
+        "name": "Global search dialog",
+        "issues": []
+      },
+      {
+        "name": "Annotation dialog",
+        "issues": []
+      },
+      {
+        "name": "Saved editor",
+        "issues": []
+      },
+      {
+        "name": "Vault with a saved record",
+        "issues": []
+      },
+      {
+        "name": "Phone notebook",
+        "issues": []
+      },
+      {
+        "name": "Loading state",
+        "issues": []
+      }
+    ]
+  },
+  "layout": {
+    "profiles": [
+      "1440-100",
+      "390-100",
+      "768-100",
+      "320-100",
+      "768-200",
+      "320-200"
+    ],
+    "pages": [
+      "home",
+      "guide",
+      "molecule",
+      "editor",
+      "vault",
+      "knowledge",
+      "molecules",
+      "query",
+      "empty",
+      "error",
+      "missing",
+      "help"
+    ],
+    "checked": 72,
+    "overflow": 0,
+    "clipped": 0,
+    "incorrectHttpStatus": 0,
+    "axe": "4.14.1",
+    "axeProfiles": [
+      "1440-100",
+      "390-100"
+    ],
+    "axeScans": 24,
+    "violations": 0
+  },
+  "secondary": {
+    "pages": [
+      "/pages/about",
+      "/pages/contact",
+      "/pages/team",
+      "/pages/developer",
+      "/pages/projects",
+      "/pages/notes",
+      "/archive/research",
+      "/pages/docs",
+      "/pages/security",
+      "/pages/public-data",
+      "/pages/sitemap",
+      "/pages/file-library",
+      "/pages/mail",
+      "/pages/molecular-modeling",
+      "/pages/ai-paper-search",
+      "/pages/pricing",
+      "/pages/dashboard",
+      "/pages/feedback",
+      "/pages/account-delete",
+      "/pages/account-export",
+      "/pages/privacy",
+      "/pages/terms"
+    ],
+    "widths": [
+      1440,
+      320
+    ],
+    "checked": 44,
+    "issues": 0,
+    "violations": 0,
+    "localDestinationsOk": 42,
+    "desktopFormsWithoutSubmitting": 7,
+    "errors": [],
+    "blocked": []
+  },
+  "http": {
+    "base": "http://127.0.0.1:8790",
+    "report": [
+      {
+        "path": "/",
+        "status": 200
+      },
+      {
+        "path": "/knowledge",
+        "status": 200
+      },
+      {
+        "path": "/knowledge/cyclohexane-chair",
+        "status": 200,
+        "version": "pc-00001f8e00000001-v1"
+      },
+      {
+        "path": "/molecules",
+        "status": 200
+      },
+      {
+        "path": "/molecules/caffeine",
+        "status": 200
+      },
+      {
+        "path": "/workbench",
+        "status": 200,
+        "robots": "noindex, nofollow",
+        "cache": "no-store"
+      },
+      {
+        "path": "/vault",
+        "status": 200,
+        "robots": "noindex, nofollow",
+        "cache": "no-store"
+      },
+      {
+        "path": "/search?q=caffeine",
+        "status": 200
+      },
+      {
+        "path": "/v1/files/cyclohexane.sdf",
+        "status": 200,
+        "sha256": "9182ed5779d02946919a3bb2046425243252073f42ccc0ae282f0d739019f7ad"
+      },
+      {
+        "path": "/sitemap.xml",
+        "status": 200
+      },
+      {
+        "path": "/api/health",
+        "status": 200
+      },
+      {
+        "path": "/missing-page-for-check",
+        "status": 404
+      },
+      {
+        "path": "/knowledge/non-existent-record",
+        "status": 404
+      },
+      {
+        "path": "/compounds",
+        "status": 301,
+        "location": "/molecules"
+      },
+      {
+        "path": "/pages/record.html?focus=compound%3Acaffeine",
+        "status": 308,
+        "location": "/pages/record?focus=compound%3Acaffeine"
+      }
+    ]
+  }
+}

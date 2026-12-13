@@ -26,6 +26,7 @@ node web/catalog/report.mjs --routes
 | 按碳数生成的 `syscat-*` | 9,406 | 保留生成标记和站内检索地址，页面使用 `noindex`。类别及候选式无法确定异构体，不自动赋予结构。 |
 
 - 旧索引中的 9,478 个 compound 包括上述 9,406 个生成条目。其余为 reagent 300、material 49、route 38、reaction 32、mechanism 32、reactant 25、concept 22、source 7、method 5、research-case 4、dossier 4 和 spectroscopy 4。试剂、材料的 `formula` 常含缩写、混合物或文字描述，移至 Catalogue notation。
+- formalin、peroxide、bicyclic aromatic hydrocarbon、hydrogen chloride、bleach、permanganate、dextrose 保留为检索词。溶液、类别、相关物质或更具体的立体形式不能直接充当同一化学身份的证明。参见 [CDC 的 formalin 条目](https://www.cdc.gov/niosh/npg/npgd0294.html)和 [IUPAC 的 peroxides 词条](https://goldbook.iupac.org/terms/view/P04510)。
 - 旧版的 9,869 组安全字段和 81 个 maturity 分数只留在兼容数据中。公开界面与新检索词不沿用自动填充的危险分级、处置建议和成熟度。缺失数据表示未评估。以水为例，旧版套用了易燃溶剂提示，V1 已隔离。
 - 补回 75 条记录的外部链接，包括 42 条原记录中的 PubChem 链接、22 个概念、4 个案例和 7 个来源目录条目。参考数据库首页以背景来源列出。举例可直接打开 [Beer–Lambert law](https://goldbook.iupac.org/terms/view/B00626)、[Electrophile](https://goldbook.iupac.org/terms/view/E02020) 和 [PubChem CID 241](https://pubchem.ncbi.nlm.nih.gov/compound/241)。无可追踪外部来源的记录保留 ChemVault 本地出处。模型来源另见 `web/content/structures`。
 - 双重收录的 `route-alkene-epoxide` 和 `route-carboxylic-acid-amide` 原来按起终点仅索引首项。现将第二种表述单列在同一条目，保留差异。旧 `data/chemvault-data.json` 是较早快照，其中的 `ehrlich-reagent` 和旧版 `h2pd` 可在原文件追查。现行索引以当前脚本中的 `mpv-reduction` 和 `h2pd` 为准。
@@ -37,12 +38,17 @@ node web/catalog/report.mjs --routes
 
 | 入口 | 目标 |
 |---|---|
-| `/index.html`、`/home`、`/pages/platform.html` | 首页，带 q 进入全站搜索。旧 Platform 对应 `/knowledge`。 |
+| `/index.html`、`/home` | 首页，带 q 进入全站搜索。 |
+| `/pages/platform.html` | `/knowledge`，保留可用的主题或检索条件。 |
 | `/pages/search.html?q=…`、`/compounds` | 搜索或对应目录。scope 映射类型，domain、family、facet 映射主题，tag 并入检索词。旧分数、排序和精确短语开关不复用。 |
 | `/pages/record.html?focus=compound%3Acaffeine`、`?type=compound&id=caffeine` | `/molecules/caffeine`。其他类型落在 `/knowledge/<type>/<id>`。旧 imported、PubChem、PubMed 私人导入入口转向 `/vault`。 |
 | `/pages/workbench.html?id=…` | 旧版默认选中反应，转到对应反应条目。可唯一识别且有结构的分子转入工作台，缺结构则查看分子详情。保留 routes、materials、mechanisms、evidence 页签的语义及反应路线起终点。 |
 | `/pages/app.html?view=…` | reaction-workbench、research-desk、dossier-system、molecule-explorer 分别转往反应、研究案例、dossier、分子库。展示用面板转向搜索。 |
 | reagents、materials、methods、spectroscopy、dossiers、atlas、library | 有 ID 时打开对应条目，其他情况打开知识分类或检索结果。research 的 case 指向研究案例，原独立研究介绍保留在 `/archive/research`。 |
+
+Pages 先将原有 `.html` 规范化为无扩展名地址，兼容页随后按公开索引解析目标并替换历史项。只有这一步依赖浏览器脚本，直接打开新详情可读完整静态正文。旧地址无脚本时提供检索入口。`sitemap.xml` 只含 597 个非生成详情、4 个主公开页面和 18 个二级公开页面，排除私人、搜索与过渡地址。页面标记和实际 HTTP 状态均在验收中核对，搜索引擎实际收录未验证。
+
+原 `pages/` 中 13 个应用入口采用上述兼容页，另 19 个介绍、文档索引、服务说明、反馈及账户请求页保留地址并接入统一外壳。研究介绍单列归档，隐私与条款两份独立文档保留法律正文。`/pages/sitemap` 可访问站内目录。原商业、反馈和合规表单继续使用其既有处理器。管理端、API、Apple 应用、独立文档、用户、文件、邮件和建模服务保持各自边界。
 
 ## 恢复
 
