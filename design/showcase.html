@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>ChemVault Design · Component review</title>
+<link rel="stylesheet" href="/cv/design.css"><link rel="icon" href="/cv/mark.svg">
+<script src="/cv/suite.js" defer></script>
+<style>
+body{background:var(--cv-bg);color:var(--cv-text);font:16px/1.55 var(--cv-font);margin:0}
+main{max-width:920px;margin:32px auto;padding-inline:16px}
+cv-tools{margin-left:auto}
+h1,h2{font-weight:600;line-height:1.2}
+h2{font-size:20px;margin:28px 0 12px}
+.row,label{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+label{display:grid;gap:6px;font-size:14px;min-width:0;max-width:100%}
+label small{color:var(--cv-error)}
+.cv-field{min-width:0}
+.scroll{overflow:auto;background:var(--cv-surface)}
+.cv-callout+.cv-callout{margin-top:8px}
+</style></head><body>
+<header class="cv-bar"><cv-products site="main"></cv-products><cv-tools site="main"></cv-tools></header>
+<main><h1>ChemVault Design</h1>
+<p>Local component reference. These controls show interface states with public examples. No data is saved.</p>
+<h2>Actions</h2><div class="row">
+<button class="cv-btn cv-primary" type="button">Primary</button>
+<button class="cv-btn" type="button">Secondary</button>
+<button class="cv-btn" aria-pressed="true" type="button">Selected</button>
+<button class="cv-btn" type="button" disabled>Unavailable</button></div>
+<h2>Fields</h2><div class="row"><label>Compound<input class="cv-field" type="search" placeholder="Name or formula"></label>
+<label>View<select class="cv-field"><option>List</option><option>Table</option></select></label>
+<label>Record ID<input class="cv-field" value="x" aria-invalid="true" aria-describedby="invalid"><small id="invalid">Enter a numeric identifier.</small></label></div>
+<h2>Data</h2><div class="scroll" role="region" tabindex="0" aria-label="Public structures">
+<table class="cv-table"><thead><tr><th>Compound</th><th>Formula</th><th>PubChem CID</th></tr></thead>
+<tbody><tr><td>Caffeine</td><td>C<sub>8</sub>H<sub>10</sub>N<sub>4</sub>O<sub>2</sub></td><td>2519</td></tr>
+<tr><td>Cyclohexane</td><td>C<sub>6</sub>H<sub>12</sub></td><td>8078</td></tr></tbody></table></div>
+<h2>Feedback</h2><div class="cv-callout">Loading the structure…</div>
+<div class="cv-callout" data-state="success">Import complete.</div>
+<div class="cv-callout" data-state="warning">Unsaved changes. Export a copy before leaving.</div>
+<div class="cv-callout" data-state="error">Unable to save. Check available storage and retry.</div>
+<p>Open Products in the header to inspect the modal, current site, focus return and responsive layout.</p></main></body></html>

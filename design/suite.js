@@ -1,0 +1,187 @@
+import { products, sections, version } from './products.mjs';
+
+const assets = new URL('.', document.currentScript.src);
+const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+const isSite = key => Object.hasOwn(products, key);
+function productURL(key, path = '/') {
+  if (!isSite(key)) throw new TypeError('Unknown ChemVault site');
+  const base = new URL(products[key].origin);
+  if (local) {
+    base.protocol = location.protocol;
+    base.hostname = location.hostname;
+    base.port = String(products[key].port);
+    if (document.querySelector('cv-products')?.getAttribute('site') === key) base.port = location.port;
+  }
+  // Public links may contain a fragment/query but never change the chosen origin.
+  const url = new URL(path, base);
+  return url.origin === base.origin && !url.username && !url.password ? url.href : base.href;
+}
+
+function element(tag, text) {
+  const result = document.createElement(tag);
+  if (text) result.textContent = text;
+  return result;
+}
+const paths = {
+  account: 'M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-1a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v1',
+  help: 'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1.1-2 2.8M12 17h.01',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  down: 'm6 9 6 6 6-6', close: 'M5 5l14 14M5 19 19 5', check: 'm4 13 5 5L20 6'
+};
+function icon(name, small) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const path = document.createElementNS(ns, 'path');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  if (small) svg.classList.add('small');
+  path.setAttribute('fill','none');
+  path.setAttribute('stroke','currentColor');
+  path.setAttribute('stroke-width','1.8');
+  path.setAttribute('stroke-linecap','round');
+  path.setAttribute('stroke-linejoin','round');
+  path.setAttribute('d',paths[name]);
+  svg.append(path);
+  return svg;
+}
+function action(label, kind, href) {
+  const el = element(href ? 'a' : 'button');
+  if (href) el.href = href;
+  else el.type = 'button';
+  el.className = kind;
+  el.setAttribute('aria-label', label);
+  el.title = label;
+  return el;
+}
+
+class SuiteElement extends HTMLElement {
+  static get observedAttributes() { return ['site', 'help-only', 'account-only', 'lang']; }
+  constructor() {
+    super();
+    this.attachShadow({mode:'open'});
+  }
+  connectedCallback() { this.render(); }
+  attributeChangedCallback() { if (this.isConnected) this.render(); }
+  render() {
+    const site = this.getAttribute('site');
+    if (!isSite(site)) return;
+    const zh = (this.lang || document.documentElement.lang).startsWith('zh');
+    const sheet = element('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = new URL('shell.css', assets);
+    this.setAttribute('data-cv-pending','');
+    sheet.onload = sheet.onerror = () => {
+      if (sheet.isConnected) this.removeAttribute('data-cv-pending');
+    };
+    this.shadowRoot.replaceChildren(sheet);
+    this.controls(this.shadowRoot, site, zh);
+  }
+}
+class Products extends SuiteElement {
+  controls(root, site, zh) {
+    const label = key => products[key][zh ? 'zh' : 'label'];
+    const home = action(zh ? 'ChemVault 主站' : 'ChemVault home', 'logo', productURL('main'));
+    const logo = element('img');
+    logo.src = new URL('mark.svg', assets);
+    logo.alt = '';
+    logo.width = 26;
+    logo.height = 28;
+    home.append(logo,element('span','ChemVault'));
+    const sep = element('span');
+    sep.className = 'divider';
+    const title = zh ? '切换产品' : 'Switch products';
+    const button = action(title + (zh ? '，当前为' : ', currently ') + label(site), 'switch');
+    button.setAttribute('aria-haspopup','dialog');
+    button.setAttribute('aria-expanded','false');
+    if (site === 'main') button.append(icon('grid',true));
+    button.append(element('span',site === 'main' ? (zh ? '产品' : 'Products') : label(site)),icon('down',true));
+    root.append(home,sep,button);
+
+    button.addEventListener('click', () => {
+      const dialog = element('dialog');
+      const header = element('header');
+      const heading = element('h2',title);
+      heading.id = 'switch-heading';
+      dialog.setAttribute('aria-labelledby',heading.id);
+      const close = action(zh ? '关闭' : 'Close', 'tool');
+      close.append(icon('close'));
+      close.autofocus = true;
+      header.append(heading,close);
+      const nav = element('nav');
+      nav.setAttribute('aria-label',title);
+      for (const [en,cn,keys] of sections) {
+        const group = element('div');
+        group.append(element('h3',zh ? cn : en));
+        for (const key of keys) {
+          const a = element('a',label(key));
+          a.href = productURL(key);
+          if (key === site) {
+            a.setAttribute('aria-current','true');
+            a.append(icon('check',true));
+          }
+          group.append(a);
+        }
+        nav.append(group);
+      }
+      dialog.append(header,nav);
+      root.append(dialog);
+      close.addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', e => {
+        if (e.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', () => {
+        dialog.remove();
+        button.setAttribute('aria-expanded','false');
+        button.focus({preventScroll:true});
+      },{once:true});
+      button.setAttribute('aria-expanded','true');
+      dialog.showModal();
+    });
+  }
+}
+class Tools extends SuiteElement {
+  controls(root, site, zh) {
+    if (!this.hasAttribute('account-only')) {
+      const help = action(zh ? '帮助文档' : 'Help and documentation', 'tool', productURL('docs',products[site].help));
+      help.append(icon('help'));
+      root.append(help);
+    }
+    if (!this.hasAttribute('help-only')) {
+      const account = action(zh ? '账户中心' : 'User Center', 'tool', productURL('user'));
+      account.append(icon('account'));
+      root.append(account);
+    }
+  }
+}
+if (!customElements.get('cv-products')) customElements.define('cv-products',Products);
+if (!customElements.get('cv-tools')) customElements.define('cv-tools',Tools);
+window.ChemVaultDesign = Object.freeze({version,url:productURL});
+
+// Local previews form a suite without changing the sign-in or redirect code.
+if (local) {
+  const selector = 'a[data-cv-link]';
+  const map = node => {
+    let key = node.dataset.cvLink;
+    let path = node.dataset.cvPath;
+    if (key === '' && node.href) {
+      const url = new URL(node.href);
+      key = Object.keys(products).find(k => products[k].origin === url.origin);
+      path = url.pathname + url.search + url.hash;
+    }
+    if (!isSite(key)) return;
+    if (!node.dataset.cvOriginal) node.dataset.cvOriginal = node.getAttribute('href');
+    node.href = productURL(key,path || '/');
+  };
+  const scan = node => {
+    if (node.nodeType !== 1) return;
+    if (node.matches(selector)) map(node);
+    node.querySelectorAll(selector).forEach(map);
+  };
+  scan(document.documentElement);
+  new MutationObserver(changes => {
+    for (const change of changes) {
+      if (change.type === 'attributes') scan(change.target);
+      else change.addedNodes.forEach(scan);
+    }
+  }).observe(document.documentElement, {subtree:true,childList:true,attributeFilter:['data-cv-link','data-cv-path']});
+}
