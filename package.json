@@ -26,6 +26,12 @@
     "d1:migrate:usage": "wrangler d1 execute chemvault --file=migrations/0006_billing_usage_enforcement.sql"
   },
   "devDependencies": {
+    "axe-core": "4.14.1",
+    "esbuild": "0.28.1",
+    "fake-indexeddb": "6.2.9",
+    "openchemlib": "9.26.0",
+    "playwright": "1.61.1",
+    "three": "0.187.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.110.0"
   }
