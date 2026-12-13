@@ -1,4 +1,4 @@
-import { $, errorMessage, failure, fetchData, modal, onAction, notice } from './ui/common.js';
+import { $, dismissNotice, errorMessage, failure, fetchData, modal, onAction, notice } from './ui/common.js';
 import { searchBox } from './pages/shell.js';
 import { resolveLegacy } from './catalog/legacy.js';
 
@@ -31,7 +31,7 @@ $('.nav-search').onclick=event=>{
   event.preventDefault();
   globalSearch();
 };
-onAction(document,{dismiss:()=>$('#notice').hidden=true});
+onAction(document,{dismiss:dismissNotice});
 const searchField=$('.search-box input',root);
 if (searchField) {
   new ResizeObserver(()=>{

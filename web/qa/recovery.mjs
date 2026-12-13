@@ -110,10 +110,13 @@ async function upload(page, name, expectedError) {
 
 // Throw after earlier writes were queued. A successful first put must not be
 // mistaken for a committed save when the transaction subsequently aborts.
-function failQuota() {
+function failQuota(once = false) {
   const put = IDBObjectStore.prototype.put;
   IDBObjectStore.prototype.put = function (...args) {
-    if (this.name === 'budget') throw new DOMException('Simulated quota', 'QuotaExceededError');
+    if (this.name === 'budget') {
+      if (once) IDBObjectStore.prototype.put = put;
+      throw new DOMException('Simulated quota', 'QuotaExceededError');
+    }
     return put.apply(this, args);
   };
 }
@@ -125,6 +128,25 @@ async function failedSave(page, note, warning) {
   await status(page, warning);
   assert.equal(await notes(page).inputValue(), note);
   assert.equal(await main(page).getByText('Saved in this browser', { exact: true }).count(), 0);
+}
+
+async function retrySave() {
+  const context = await fresh();
+  const page = await context.newPage();
+  await go(page, '/workbench');
+  await page.evaluate(failQuota, true);
+  await failedSave(page, quotaNote, /storage is full/i);
+  const save = button(main(page), 'Save');
+  await save.focus();
+  await page.keyboard.press('Enter');
+  await status(main(page), /Saved in this browser/);
+  assert.equal(await page.locator('#notice').isVisible(), false, 'Old error remained visible after retry');
+  assert(await save.evaluate(control => document.activeElement === control), 'Save lost keyboard focus');
+  await page.reload();
+  await status(main(page), /Saved in this browser/);
+  assert.equal(await notes(page).inputValue(), quotaNote);
+  await context.close();
+  pass('Keyboard retry after a quota failure cleared the warning, retained focus and restored the saved draft on reload');
 }
 
 async function leave(page, accept) {
@@ -353,6 +375,7 @@ async function blockedStorage() {
 }
 
 try {
+  await retrySave();
   const full = await organize(await saveAndFail());
   await restore(full);
   await blockedStorage();

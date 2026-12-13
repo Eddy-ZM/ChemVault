@@ -62,6 +62,7 @@ for (const name of process.argv.length>2?process.argv.slice(2):Object.keys(engin
     await p.getByText('test.dat',{exact:true}).waitFor();
     await btn('Save').click();
     await shown('Saved in this browser');
+    assert.equal(await p.locator('#notice').isVisible(),false,'Attachment reminder remained after save');
     const url=p.url();
     assert.match(url,/#workspace=/);
     await p.reload();
@@ -86,6 +87,7 @@ for (const name of process.argv.length>2?process.argv.slice(2):Object.keys(engin
     await screenshot('workbench');
     const getBackup=async suffix=>{
       await btn('Export').click();
+      await p.getByRole('dialog').getByText(/original file plus 1 attachment\./).waitFor();
       const saved=p.waitForEvent('download');
       await btn('Download workspace (.cvault)').click();
       const file=path.join(target,name+'-'+suffix+'.cvault');

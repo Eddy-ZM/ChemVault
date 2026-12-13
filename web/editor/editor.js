@@ -5,7 +5,7 @@ import { initialView, elementColor } from '../view/geometry.js';
 import { getModel, fromModel, linkAtoms, measurementLabel } from './workspace.js';
 import { openFile, exportOptions, downloadAttachment } from './files.js';
 import { editorLayout } from './layout.js';
-import { $, $$, confirmAction, errorMessage, failure, modal, notice, onAction, savedURL, updateStatus } from '../ui/common.js';
+import { $, $$, confirmAction, dismissNotice, errorMessage, failure, modal, notice, onAction, savedURL, updateStatus } from '../ui/common.js';
 import { atomDetail, button, icon, esc, labelAtoms, tool } from '../ui/html.js';
 
 function promptAnnotation(w, apply) {
@@ -30,6 +30,7 @@ export async function startEditor(root) {
   function open(w,replace=false) {
     checkWorkspace(w);
     dispose();
+    dismissNotice();
     if (replace) history.replaceState(null,'',w.revision?savedURL(w.id):'/workbench');
     dispose=mount(root,w,open);
   }
@@ -224,7 +225,10 @@ function mount(root, w, open) {
   async function save() {
     if (saving) return;
     if (!title.value.trim()) { title.focus(); notice('Name this workspace before saving.','error'); return; }
-    saving=true; act('save').disabled=true; act('open').disabled=true;
+    dismissNotice();
+    const saveButton=act('save');
+    const restoreFocus=document.activeElement===saveButton;
+    saving=true; saveButton.disabled=true; act('open').disabled=true;
     const pending=version;
     updateStatus(status,'Saving…');
     try {
@@ -236,9 +240,10 @@ function mount(root, w, open) {
     } catch(err) {
       dirty=true;
       updateStatus(status,'Save failed · edits kept here','error');
-      notice(errorMessage(err)+' Retry Save or export a workspace backup.','error');
+      notice(errorMessage(err)+' You can download a backup from Export.','error');
     } finally {
-      saving=false; act('save').disabled=false; act('open').disabled=false;
+      saving=false; saveButton.disabled=false; act('open').disabled=false;
+      if (restoreFocus && document.activeElement===document.body) saveButton.focus({preventScroll:true});
     }
   }
   root.addEventListener('keydown',e=>{

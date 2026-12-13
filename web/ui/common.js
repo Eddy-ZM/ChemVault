@@ -9,13 +9,17 @@ export function updateStatus(el, message, tone = '') {
   el.dataset.tone=tone;
 }
 let timer;
+export function dismissNotice() {
+  clearTimeout(timer);
+  $('#notice').hidden=true;
+}
 export function notice(message,tone='') {
   const area=$('#notice');
   clearTimeout(timer);
   area.hidden=false;
   area.dataset.tone=tone;
   $('span',area).textContent=message;
-  if (tone!=='error') timer=setTimeout(()=>area.hidden=true,5000);
+  if (tone!=='error') timer=setTimeout(dismissNotice,5000);
 }
 export function errorMessage(err) {
   return err?.name==='QuotaExceededError' ? 'Browser storage is full. Export a backup before closing.' :

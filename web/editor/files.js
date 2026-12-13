@@ -5,8 +5,9 @@ import { button, esc, icon } from '../ui/html.js';
 import { fromStructure } from './workspace.js';
 
 export function exportOptions(workspace) {
+  const extra=workspace.attachments.length-1;
   const el=modal('Export workspace',`
-    <p>Include your view, notes, selections, measurements, annotations, sources and all ${workspace.attachments.length} files, including the original input.</p>
+    <p>This backup includes your view, notes, selections, measurements, annotations, sources and the original file${extra?' plus '+extra+' attachment'+(extra===1?'':'s'):''}.</p>
     ${button('workspace','Download workspace (.cvault)','download','primary full')}
     <hr><h3>Structure only</h3>
     <p>Only the selected record and source coordinates are included. SDF preserves record fields. Neither format carries your workspace edits.</p>
