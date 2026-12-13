@@ -6,7 +6,7 @@ import { getModel, fromModel, linkAtoms, measurementLabel } from './workspace.js
 import { openFile, exportOptions, downloadAttachment } from './files.js';
 import { editorLayout } from './layout.js';
 import { $, $$, confirmAction, errorMessage, failure, modal, notice, onAction, savedURL, updateStatus } from '../ui/common.js';
-import { button, icon, esc, labelAtoms, tool } from '../ui/html.js';
+import { atomDetail, button, icon, esc, labelAtoms, tool } from '../ui/html.js';
 
 function promptAnnotation(w, apply) {
   const el=modal('Annotate atoms',`<form>
@@ -67,12 +67,13 @@ function mount(root, w, open) {
   const small=matchMedia('(max-width: 1000px)');
   const act = name=>$('[data-action="'+name+'"]',root);
   let dirty=w.revision===0 && w.source.kind==='import';
-  let version=0, saving=false, mode='select', panel='canvas';
+  let version=0, saving=false, mode='select', panel='canvas', unavailable=false;
   root.innerHTML=editorLayout(w);
   const status=$('#save-state'), notes=$('#notes'), title=$('#work-title');
   const stage=$('.viewer',root);
   notes.value=w.notes;
   const atomControls=new Map($$('[data-atom]',root).map(b=>[b.dataset.atom,b]));
+  const atomLabels=new Map(s.atoms.map(a=>[a.id,atomDetail(a)]));
   for (const a of s.atoms) $('i',atomControls.get(a.id)).style.background=elementColor(a.element);
 
   function edited() {
@@ -124,17 +125,22 @@ function mount(root, w, open) {
   function syncView() {
     const flat=view.mode==='2d';
     for (const name of ['2d','3d','labels']) act(name).setAttribute('aria-pressed',String(name==='labels'?view.labels:view.mode===name));
-    for (const name of ['left','right','up','down','measure']) act(name).disabled=flat;
+    act('3d').disabled=unavailable || s.dimension!==3;
+    for (const name of ['left','right','up','down']) act(name).disabled=flat || unavailable;
+    act('measure').disabled=flat;
     if (flat && mode==='measure') setMode('select');
     $('#display-style').value=view.style;
-    $('#display-style').disabled=flat;
-    $('#view-help').textContent=flat ?
+    $('#display-style').disabled=flat || unavailable;
+    $('#view-help').textContent=unavailable ? 'The original coordinates are preserved.' : flat ?
       (s.dimension===2?'2D drawing only. No 3D coordinates. Physical measurements are unavailable.':'2D connectivity only. Switch to 3D for spatial geometry and measurements.') :
       (s.layout?'Drag to rotate · select atoms here or in the atom list.':'Atom mapping unavailable. Use the 3D view or the atom list.');
   }
   const scene=viewer(stage,s,view,{
     enhanced:true,onPick:pick,onChange(){edited();syncView();},
-    onWarning:msg=>updateStatus($('#view-warning'),msg),
+    onWarning(msg,noCanvas){
+      if (noCanvas) { unavailable=true; syncView(); }
+      updateStatus($('#view-warning'),msg);
+    },
   });
   function setMode(next) {
     mode=next;
@@ -152,7 +158,9 @@ function mount(root, w, open) {
     for (const [id,btn] of atomControls) {
       const i=ids.indexOf(id);
       btn.setAttribute('aria-pressed',String(i!==-1));
-      $('span',btn).textContent=i===-1?'':i+1;
+      const label=atomLabels.get(id);
+      btn.setAttribute('aria-label','Select '+label+(i===-1?'':' '+(i+1)+' of '+ids.length+' in selection'));
+      $('span',btn).textContent=i===-1?'':' '+(i+1);
     }
     scene.update(ids,w.annotations);
   }

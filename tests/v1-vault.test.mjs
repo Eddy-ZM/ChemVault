@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
 import { parseStructure } from '../web/chem/parse.js';
+import { fromModel } from '../web/editor/workspace.js';
+import { readFileSync } from 'node:fs';
+import pins from '../web/content/structure-sources.json' with { type: 'json' };
 import { crc32 } from '../web/vault/checksum.js';
 import { DATABASE } from '../web/vault/database.js';
 import {
@@ -58,9 +61,8 @@ async function sample() {
     schemaVersion: 1, id: crypto.randomUUID(), revision: 0, title: 'Geometry study',
     createdAt: now, updatedAt: now, deletedAt: null, structure,
     source: {
-      kind: 'import', version: 'V2000', method: 'Imported coordinates',
-      recordKey: '', entryKey: 'article:cyclohexane-chair',
-      links: [{ label: 'Reading', url: '/knowledge/cyclohexane-chair' }]
+      kind: 'import', version: structure.id, method: 'Imported coordinates · V2000 (Å)',
+      recordKey: '', entryKey: '', links: []
     },
     view: { mode: '3d', style: 'stick', rotation: [0, 0.6, 0, 0.8], zoom: 2, labels: true },
     selection: ['a2', 'a1', 'a3'],
@@ -102,6 +104,8 @@ test('a 2D MOL restores its selection and annotations but cannot carry a physica
   const mol = original.split('>  <Observation>')[0].replace('3D', '2D')
     .replace('    0.0000    0.0000    1.0000 H', '    0.0000    1.0000    0.0000 H');
   row.structure = await parseStructure(mol);
+  row.source.version = row.structure.id;
+  row.source.method = 'Imported drawing · V2000';
   row.attachments[0] = await encodeAttachment(new File([mol], 'drawing.mol'));
   row.view.mode = '2d';
   for (const item of [...row.measurements, ...row.annotations]) item.structureId = row.structure.id;
@@ -184,9 +188,12 @@ test('a damaged workspace, unsafe link or inconsistent atom mapping invalidates 
     data => { data.schemaVersion = 999; },
     data => { data.favorites[0].url = '//example.test/'; },
     (_, w) => { w.schemaVersion = 2; },
-    (_, w) => { w.source.links[0].url = 'javascript:alert(1)'; },
-    (_, w) => { w.source.links[0].url = 'https://name:pw@example.test/'; },
-    (_, w) => { w.source.links[0].url = 'blob:http://localhost/file'; },
+    (_, w) => { w.source.links.push({label:'Reading',url:'javascript:alert(1)'}); },
+    (_, w) => { w.source.links.push({label:'Reading',url:'https://name:pw@example.test/'}); },
+    (_, w) => { w.source.links.push({label:'Reading',url:'blob:http://localhost/file'}); },
+    (_, w) => { w.source.entryKey='article:cyclohexane-chair'; },
+    (_, w) => { w.source.version='pc-00001f8e00000001-v1'; },
+    (_, w) => { w.source.method='PubChem3D · generated conformer'; },
     (_, w) => { w.structure.atoms.reverse(); },
     (_, w) => { w.structure.atoms[1].x += 0.25; },
     (_, w) => { w.structure.unit = null; },
@@ -210,6 +217,41 @@ test('a damaged workspace, unsafe link or inconsistent atom mapping invalidates 
   await assert.rejects(importBackup(backup('{broken')), /unreadable/);
   assert.deepEqual(await listWorkspaces(), []);
   assert.deepEqual(await listFavorites(), []);
+});
+
+test('library versions bind the exact original bytes, molecule, conformer, guide and references', async () => {
+  const bytes=readFileSync('web/content/structures/water.sdf');
+  const structure=await parseStructure(bytes.toString(),0,'sdf');
+  const ref=Object.values(pins).find(x=>x.mol===structure.id).references[0];
+  const w=fromModel({ title:'Water', url:'/molecules/water', structure,
+    source:{...ref,links:ref.links.slice(1)},
+    attachment:await encodeAttachment(new File([bytes],'water.sdf')) });
+  const text=exportWorkspace(w);
+  for (const mutate of [
+    row=>{ row.source=pins['pc-00001f8e00000001-v1'].references[1]; },
+    row=>{ row.source.links[1].url='https://pubchem.ncbi.nlm.nih.gov/compound/8078'; },
+    row=>{ row.source.recordKey='compound:cyclohexane'; },
+    row=>{ row.source.entryKey='article:cyclohexane-chair'; },
+    row=>{ row.source.version='pc-unknown'; },
+    row=>{ row.attachments[0].base64=Buffer.from(bytes.toString().replaceAll('\n','\r\n')).toString('base64'); },
+  ]) {
+    const data=JSON.parse(text);
+    mutate(data.workspaces[0]);
+    await assert.rejects(importBackup(backup(refreshChecksum(data))), /source|published conformer|library version/i);
+    assert.deepEqual(await listWorkspaces(),[]);
+  }
+  const restored=await importBackup(backup(text));
+  assert.deepEqual(restored.workspaces[0].source,ref);
+});
+
+test('an imported revision near the integer limit is still editable and recoverable', async () => {
+  const file = JSON.parse(exportWorkspace(await sample()));
+  file.workspaces[0].revision = Number.MAX_SAFE_INTEGER - 1;
+  const {workspaces:[restored]} = await importBackup(backup(refreshChecksum(file)));
+  assert.equal(restored.revision, 1);
+  const trashed = await saveWorkspace({...restored,deletedAt:new Date().toISOString()});
+  assert.equal(trashed.revision, 2);
+  assert.equal((await saveWorkspace({...trashed,deletedAt:null})).revision, 3);
 });
 
 test('checksum rejects damage to syntactically valid notes or attachment data', async () => {

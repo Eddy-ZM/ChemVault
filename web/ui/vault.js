@@ -126,13 +126,17 @@ export async function startVault(root) {
     async export(el){ exportOptions(await current(rowFor(el))); },
     async unfavorite(el) { await setFavorite(rowFor(el),false);await refresh();reFocus();notice('Removed from favorites.'); },
     backup:backupVault,
-    'restore-backup':()=>openFile({backupOnly:true,onRestore:data=>{
-      tab='Workspaces';
-      refresh().then(()=>{
-        updateStatus(state,`Imported ${data.workspaces.length} workspaces, ${data.favorites.length} new favorites and ${data.legacy.length} earlier data sets. Existing items were kept.`,'success');
-        reFocus();
-      }).catch(err=>notice(errorMessage(err),'error'));
-    }}),
+    'restore-backup':()=>{
+      if (state.dataset.tone==='success') updateStatus(state,'');
+      openFile({backupOnly:true,onRestore:data=>{
+        tab='Workspaces';
+        const count=(rows,noun)=>rows.length+' '+noun+(rows.length===1?'':'s');
+        refresh().then(()=>{
+          updateStatus(state,`Imported ${count(data.workspaces,'workspace')}, ${count(data.favorites,'new favorite')} and ${count(data.legacy,'earlier data set')}. Existing items were kept.`,'success');
+          reFocus();
+        }).catch(err=>notice(errorMessage(err),'error'));
+      }});
+    },
     retry:()=>location.reload(),
   });
   if (hasLegacyData()) {

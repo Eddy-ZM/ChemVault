@@ -89,7 +89,9 @@ export async function importBackup(file, { signal } = {}) {
           item.revision = 1;
         }
         known.add(item.id);
-        item.revision = Math.max(1, item.revision);
+        // The revision is a local concurrency token. Leave enough room to
+        // edit, trash and recover even a file with a near-overflow counter.
+        item.revision = item.revision > Number.MAX_SAFE_INTEGER / 2 ? 1 : Math.max(1, item.revision);
         write('workspaces', item);
       }
       const bookmarked = new Set(favorites);

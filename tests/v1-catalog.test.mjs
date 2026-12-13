@@ -53,6 +53,15 @@ test("every V1 URL can be built on Windows, opened from a legacy key and stored 
   }
 });
 
+test("related classes and solutions remain searchable without becoming identity aliases", () => {
+  for (const [id, term] of [["formaldehyde","formalin"], ["hydrogen-peroxide","peroxide"],
+    ["naphthalene","bicyclic aromatic hydrocarbon"], ["sodium-hypochlorite","bleach"]]) {
+    const key="compound:"+id;
+    assert(!get(key).aliases.includes(term));
+    assert(keys(term).includes(key));
+  }
+});
+
 test("templates and unreviewed safety fields stay out of public copy and search", () => {
   const water = get("reagent:water");
   assert.equal(water.disposition, "reagent-template");

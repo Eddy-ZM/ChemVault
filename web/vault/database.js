@@ -1,7 +1,7 @@
 import { check, checkWorkspace, limits, VaultError } from './schema.js';
 
 export const DATABASE = 'chemvault-local';
-const version = 2;
+const version = 3;
 export const stores = ['workspaces', 'favorites', 'legacy'];
 
 function summary(row) {
@@ -37,19 +37,27 @@ function openDatabase() {
         db.createObjectStore('legacy', { keyPath: 'id' });
         db.createObjectStore('budget').add({ bytes: 0, workspaces: 0, favorites: 0, legacy: 0 }, 'usage');
       }
-      if (event.oldVersion < 2) {
-        // The home page and vault need only a few fields per row. This
-        // derived index is built and updated atomically with the originals.
-        const summaries = db.createObjectStore('summaries', { keyPath: 'id' });
-        if (event.oldVersion === 0) return;
+      const summaries = event.oldVersion < 2 ? db.createObjectStore('summaries', { keyPath: 'id' }) : null;
+      if (event.oldVersion > 0 && event.oldVersion < 3) {
+        // Upgrade the budget in the same transaction as the derived index.
+        // Earlier versions counted only the bytes already in the file.
+        const budget=request.transaction.objectStore('budget');
+        const usage=budget.get('usage');
+        let extra=0;
         const rows = request.transaction.objectStore('workspaces').openCursor();
         rows.onsuccess = () => {
           const cursor = rows.result;
-          if (!cursor) return;
           try {
+            if (!cursor) {
+              const count=usage.result;
+              count.bytes+=extra;
+              budget.put(count,'usage');
+              return;
+            }
             const row = cursor.value;
             checkWorkspace(row);
-            summaries.add(summary(row));
+            extra+=reserve(row);
+            summaries?.add(summary(row));
             cursor.continue();
           } catch {
             request.transaction.abort();
@@ -138,8 +146,12 @@ export function getRows(names) {
 
 // Reserve room for the envelope and separators. Count bytes of each stored
 // row in the same transaction so every successful write remains exportable.
+function reserve(row) {
+  // null -> quoted ISO timestamp adds 22 bytes. Reserve revision digits too.
+  return row.structure ? (row.deletedAt ? 0 : 22) + 16 - String(row.revision).length : 0;
+}
 function cost(row) {
-  return row === undefined ? 0 : new TextEncoder().encode(JSON.stringify(row)).byteLength + 1;
+  return row === undefined ? 0 : new TextEncoder().encode(JSON.stringify(row)).byteLength + 1 + reserve(row);
 }
 
 export function update(names, reads, apply, signal) {
@@ -163,7 +175,7 @@ export function update(names, reads, apply, signal) {
         }
       }
       const result = apply(write, ...results);
-      check(usage.bytes <= limits.backup - 512 || usage.bytes < previous,
+      check(usage.bytes <= limits.backup - 512 || usage.bytes <= previous,
         'This change would exceed the 64 MiB vault limit. Export this workspace or remove attachments and retry.');
       tables.budget.put(usage, 'usage');
       return result;

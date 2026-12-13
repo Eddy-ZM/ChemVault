@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { chromium, firefox, webkit } from 'playwright';
+import pins from '../content/structure-sources.json' with { type:'json' };
 
 const { outputFiles } = await build({
   entryPoints: ['web/vault/index.js', 'web/vault/worker.js', 'web/chem/index.js', 'web/chem/worker.js'],
@@ -27,7 +28,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
 const example = readFileSync('web/content/structures/cyclohexane.sdf', 'utf8');
 
-async function writeExample(example) {
+async function writeExample({example,source}) {
   const v = await import('/v1/vault/index.js');
   const c = await import('/v1/chem/index.js');
   const file = new File([example], 'chair.sdf');
@@ -36,11 +37,7 @@ async function writeExample(example) {
   const note = await v.saveWorkspace({
     schemaVersion: 1, id: crypto.randomUUID(), revision: 0, createdAt: now, updatedAt: now, deletedAt: null,
     title: 'Cyclohexane', structure,
-    source: {
-      kind: 'library', version: 'chair-v1', method: 'Generated conformer',
-      entryKey: 'article:cyclohexane-chair', recordKey: 'compound:cyclohexane',
-      links: [{ label: 'PubChem', url: 'https://pubchem.ncbi.nlm.nih.gov/compound/8078' }]
-    },
+    source,
     view: { mode: '3d', style: 'ball', rotation: [0, 0.6, 0.8, 0], zoom: 1.8, labels: true },
     selection: ['a1', 'a2'], measurements: [{ id: 'dist', structureId: structure.id, atomIds: ['a1', 'a2'] }],
     annotations: [{ id: 'mark', structureId: structure.id, atomIds: ['a1'], text: 'Annotation' }],
@@ -112,7 +109,7 @@ async function run(engine, prior) {
   }
   try {
     const page = await openFresh();
-    const saved = await page.evaluate(writeExample, example);
+    const saved = await page.evaluate(writeExample, {example,source:pins['pc-00001f8e00000001-v1'].references[1]});
     assert.equal(saved.quota, true);
     assert.equal(saved.matchesFallback, true);
     await page.reload();

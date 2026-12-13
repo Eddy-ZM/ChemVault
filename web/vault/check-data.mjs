@@ -5,22 +5,14 @@ import { IDBFactory } from 'fake-indexeddb';
 import { migrate } from '../catalog/migrate.mjs';
 import { buildLibrary } from '../content/library.mjs';
 import { checkFavorite } from './schema.js';
+import { fromModel } from '../editor/workspace.js';
 import {
   decodeAttachment, encodeAttachment, exportVault, getWorkspace, importBackup,
   limits, listWorkspaces, listWorkspaceSummaries, saveWorkspace
 } from './index.js';
 
 function draft(model) {
-  const { structure, source, attachment, guide } = model;
-  const now = new Date().toISOString();
-  return {
-    schemaVersion: 1, id: crypto.randomUUID(), revision: 0, createdAt: now, updatedAt: now, deletedAt: null,
-    title: model.title, structure,
-    source: guide ? { ...source, entryKey: guide.key, links: [...source.links, ...guide.sources] } : source,
-    view: { mode: '3d', style: 'ball', rotation: [0, 0, 0, 1], zoom: 1, labels: false },
-    selection: ['a1'], measurements: [], notes: '', attachments: [attachment],
-    annotations: (guide?.examples ?? []).map((row, i) => ({ ...row, id: 'example-' + i, structureId: structure.id }))
-  };
+  return {...fromModel(model,model.guide?.key), selection:['a1']};
 }
 
 const raw = JSON.parse(readFileSync('data/public-record-index.json', 'utf8'));

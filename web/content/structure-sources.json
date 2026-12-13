@@ -1,0 +1,959 @@
+{
+  "pc-00001f8e00000001-v1": {
+    "mol": "mol-20d38c6f503417393480afc3ed9d6f2b082d1c221c0d3d0f042427ce27e606b9",
+    "file": "9182ed5779d02946919a3bb2046425243252073f42ccc0ae282f0d739019f7ad",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:cyclohexane",
+        "entryKey": "",
+        "version": "pc-00001f8e00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Cyclohexane · Molecule record",
+            "url": "/molecules/cyclohexane"
+          },
+          {
+            "label": "NCBI PubChem · CID 8078",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/8078"
+          }
+        ]
+      },
+      {
+        "kind": "library",
+        "recordKey": "compound:cyclohexane",
+        "entryKey": "article:cyclohexane-chair",
+        "version": "pc-00001f8e00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "The cyclohexane chair",
+            "url": "/knowledge/cyclohexane-chair"
+          },
+          {
+            "label": "Cyclohexane · Molecule record",
+            "url": "/molecules/cyclohexane"
+          },
+          {
+            "label": "NCBI PubChem · CID 8078",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/8078"
+          },
+          {
+            "label": "John McMurry, Organic Chemistry §4.5 · Conformations of cyclohexane",
+            "url": "https://openstax.org/books/organic-chemistry/pages/4-5-conformations-of-cyclohexane"
+          },
+          {
+            "label": "John McMurry, Organic Chemistry §4.6 · Axial and equatorial bonds",
+            "url": "https://openstax.org/books/organic-chemistry/pages/4-6-axial-and-equatorial-bonds-in-cyclohexane"
+          },
+          {
+            "label": "NCBI PubChem · Cyclohexane, CID 8078",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/8078#section=3D-Conformer"
+          },
+          {
+            "label": "NCBI · How PubChem3D conformers are generated",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/docs/pubchem3d"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000009d700000001-v1": {
+    "mol": "mol-f2d7571d1bb89e058c1d29b212565f004018d689830c45946f42af16770d4536",
+    "file": "6f65670598327d81a294ca6ed05b0e61169bc4d08ee97a9f48a8627de25d5853",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:caffeine",
+        "entryKey": "",
+        "version": "pc-000009d700000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Caffeine · Molecule record",
+            "url": "/molecules/caffeine"
+          },
+          {
+            "label": "NCBI PubChem · CID 2519",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/2519"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000008c400000001-v1": {
+    "mol": "mol-64129484f68cc85c481e96300f19bee90c70d0e530cb4efd7db8e43f53bfa3c8",
+    "file": "00262db561155543c6cca8d8b7400c98e7af25d2ccb01ffd23f7e73ecffd4ee4",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:aspirin",
+        "entryKey": "",
+        "version": "pc-000008c400000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Aspirin · Molecule record",
+            "url": "/molecules/aspirin"
+          },
+          {
+            "label": "NCBI PubChem · CID 2244",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/2244"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000007bf00000001-v1": {
+    "mol": "mol-d19abd119171f0019cd3aee5510cca2d37581cd6128d87bd46874a7903c38c4e",
+    "file": "1ac796ac39d30f8ea81bee71d5924624cdea0666d6789c76cc2fe451e0f28e6e",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:acetaminophen",
+        "entryKey": "",
+        "version": "pc-000007bf00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Acetaminophen · Molecule record",
+            "url": "/molecules/acetaminophen"
+          },
+          {
+            "label": "NCBI PubChem · CID 1983",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/1983"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000003c200000001-v1": {
+    "mol": "mol-a09fadc77e838ee9037e242adb94b6e9f7a91344c5a4dccb897c82225021c766",
+    "file": "dc6a4c5e6e23b2ba08fc34a5cc2a22ae755ef5bbdd3946ba89ded12714858157",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:water",
+        "entryKey": "",
+        "version": "pc-000003c200000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Water · Molecule record",
+            "url": "/molecules/water"
+          },
+          {
+            "label": "NCBI PubChem · CID 962",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/962"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000000f000000001-v1": {
+    "mol": "mol-7ab151b38489b881df19beb78a3caa76e5576c58f004bc450ba0fb725ab07e46",
+    "file": "2060e63e795099af459823f7871d2a7d8f7ecfe2595dd46b4d1630a9c425561d",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:benzaldehyde",
+        "entryKey": "",
+        "version": "pc-000000f000000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Benzaldehyde · Molecule record",
+            "url": "/molecules/benzaldehyde"
+          },
+          {
+            "label": "NCBI PubChem · CID 240",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/240"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00001d4d00000001-v1": {
+    "mol": "mol-803cf7fb67e6948eccb149aba33935d7e31acece7d24fb13a765a20b1d007b29",
+    "file": "f34c8b63f8ce929661ad5d9cfb1e223b397343bc534cf8775a4b888a84af5245",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:styrene",
+        "entryKey": "",
+        "version": "pc-00001d4d00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Styrene · Molecule record",
+            "url": "/molecules/styrene"
+          },
+          {
+            "label": "NCBI PubChem · CID 7501",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/7501"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000018c600000001-v1": {
+    "mol": "mol-a30d33ddcc9535ff106182ecfd04b01ba456e291634106771f201b227a60afd6",
+    "file": "1869a1a6560943a7738e94d4be60325c8f244e5a07d85200ed766f61580963d1",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:acetonitrile",
+        "entryKey": "",
+        "version": "pc-000018c600000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Acetonitrile · Molecule record",
+            "url": "/molecules/acetonitrile"
+          },
+          {
+            "label": "NCBI PubChem · CID 6342",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/6342"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00001f5c00000001-v1": {
+    "mol": "mol-87d977ad7a7255daee5bb235156e6ba9e140f2911704e5de170ba46b0e268e37",
+    "file": "752b1398a8bee258d39c896d39ce1c32da02fed082c20b99d854969b6f41b99c",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:thf",
+        "entryKey": "",
+        "version": "pc-00001f5c00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Tetrahydrofuran · Molecule record",
+            "url": "/molecules/thf"
+          },
+          {
+            "label": "NCBI PubChem · CID 8028",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/8028"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000003a300000001-v1": {
+    "mol": "mol-a857410dd18d02b471a24ab9a3a12b266b2a90c1ae1d7fb9a212215815bff99d",
+    "file": "fb4624ed84064ead14d616d4f4cb25a57b5d30085806d36211fb5dcbe4082601",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:naphthalene",
+        "entryKey": "",
+        "version": "pc-000003a300000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Naphthalene · Molecule record",
+            "url": "/molecules/naphthalene"
+          },
+          {
+            "label": "NCBI PubChem · CID 931",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/931"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00001cf800000001-v1": {
+    "mol": "mol-c27339ec4002adaefb178780a0b8673b5e653269bc22ce23cf33f54aa7e0ac48",
+    "file": "55f14b3a44f252c1aec57cbbc52adb47eaf4b65015d14662240b00569d55516e",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:nitrobenzene",
+        "entryKey": "",
+        "version": "pc-00001cf800000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Nitrobenzene · Molecule record",
+            "url": "/molecules/nitrobenzene"
+          },
+          {
+            "label": "NCBI PubChem · CID 7416",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/7416"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000229900000001-v1": {
+    "mol": "mol-c34cb30db59323bbcfc00fc90451589d389ecd68e04f40fcc7e71c7f1258e181",
+    "file": "d9bb6f03cde61d5ba6b75c1b836cc8854f1ead821b3426636098ab6ed10b74f9",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:ethyl-acetate",
+        "entryKey": "",
+        "version": "pc-0000229900000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Ethyl Acetate · Molecule record",
+            "url": "/molecules/ethyl-acetate"
+          },
+          {
+            "label": "NCBI PubChem · CID 8857",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/8857"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000211700000002-v1": {
+    "mol": "mol-48a42e0f545950af5347d2e959fdb23b869d8e8c7e926ffacf995ed60836d5ae",
+    "file": "c526d7bd802ed18657ca1ab8d8810597fabd5ac33769a7621bbebc88601d579a",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:triethylamine",
+        "entryKey": "",
+        "version": "pc-0000211700000002-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Triethylamine · Molecule record",
+            "url": "/molecules/triethylamine"
+          },
+          {
+            "label": "NCBI PubChem · CID 8471",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/8471"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000037700000001-v1": {
+    "mol": "mol-e59e0549306292f2d3b01b8b7bb63071e651fa4a33b4266338d991df5addbcdd",
+    "file": "cc279e4a9b9b9f1f2036055b986f4d6ce5431d51a3abe06dee0577276479a227",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:methanol",
+        "entryKey": "",
+        "version": "pc-0000037700000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Methanol · Molecule record",
+            "url": "/molecules/methanol"
+          },
+          {
+            "label": "NCBI PubChem · CID 887",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/887"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000002be00000001-v1": {
+    "mol": "mol-8bbe3987630fab008fe85d8fa4ab08b2d8391ab27fe94b08f3cebc5526951914",
+    "file": "8a15b19d7f9e70fb6490486547aa4b6221dda4d24d1f64343dbfb91074ca661b",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:ethanol",
+        "entryKey": "",
+        "version": "pc-000002be00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Ethanol · Molecule record",
+            "url": "/molecules/ethanol"
+          },
+          {
+            "label": "NCBI PubChem · CID 702",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/702"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000000b400000001-v1": {
+    "mol": "mol-b7a84882dd19aa376f5324ffdb4ad55104039a6a506a1f1446216d9c01bc30dc",
+    "file": "9524ee4643fd87a8e6648d94b09b005c486ea936b18e43b121a19277f2e727fe",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:acetone",
+        "entryKey": "",
+        "version": "pc-000000b400000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Acetone · Molecule record",
+            "url": "/molecules/acetone"
+          },
+          {
+            "label": "NCBI PubChem · CID 180",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/180"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00000cd300000001-v1": {
+    "mol": "mol-f222233e9293f7adc13bb414270cbbd3551f5b0195c8d728ef4bdeeb7c3af34e",
+    "file": "d7ff9a07155f72f17bee4b218042ca664f5342d2b07cccc2c3a2af709bc2241a",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:diethyl-ether",
+        "entryKey": "",
+        "version": "pc-00000cd300000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Diethyl Ether · Molecule record",
+            "url": "/molecules/diethyl-ether"
+          },
+          {
+            "label": "NCBI PubChem · CID 3283",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/3283"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000047400000001-v1": {
+    "mol": "mol-b0de5faa21e02ddf1fa11e41e242b06e29ffa27e5bb43dd4019fe2af081fb440",
+    "file": "261d07b5a1eab6b34ff6fc2cd6d4eaf9596c164300a08c7210baed3d23c6b23c",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:toluene",
+        "entryKey": "",
+        "version": "pc-0000047400000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Toluene · Molecule record",
+            "url": "/molecules/toluene"
+          },
+          {
+            "label": "NCBI PubChem · CID 1140",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/1140"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000018c800000001-v1": {
+    "mol": "mol-47f6e306d639f248cc8f71e61ce381e6e4bf819354d824cf7ea48ed498b5be7a",
+    "file": "f89929815c4618c6ed6178714209628d0b37a1f21fc4a768a72cff0163bfe1c5",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:dichloromethane",
+        "entryKey": "",
+        "version": "pc-000018c800000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Dichloromethane · Molecule record",
+            "url": "/molecules/dichloromethane"
+          },
+          {
+            "label": "NCBI PubChem · CID 6344",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/6344"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000184400000001-v1": {
+    "mol": "mol-e59c41c8f710aa0fb82c71c6b38c22d40be42ac2cd839f889dc884f256ff17b1",
+    "file": "9c86fe383682ff19ac08495d1c8c92c3e6196b580c4f48d8f61cafcf2614a2fc",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:chloroform",
+        "entryKey": "",
+        "version": "pc-0000184400000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Chloroform · Molecule record",
+            "url": "/molecules/chloroform"
+          },
+          {
+            "label": "NCBI PubChem · CID 6212",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/6212"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00001f7a00000001-v1": {
+    "mol": "mol-1492c73b84e508c6a6306bb47fcdea1fc6f87526c67dfec2a4e020dc29edc7f2",
+    "file": "ce7244ebf6b3555eb519b4196a68531a98548857d72844a7bf0d93c6e91a540c",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:hexane",
+        "entryKey": "",
+        "version": "pc-00001f7a00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Hexane · Molecule record",
+            "url": "/molecules/hexane"
+          },
+          {
+            "label": "NCBI PubChem · CID 8058",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/8058"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000000f100000001-v1": {
+    "mol": "mol-ff53666e94a7abc7f18e5c3bc0fb558c29c7d8f208337377d6d3a46a7aaae781",
+    "file": "f95fd29de8efc681b172596a9287a7bf41cdc22d61ed0bab88f57e6e9e0b597e",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:benzene",
+        "entryKey": "",
+        "version": "pc-000000f100000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Benzene · Molecule record",
+            "url": "/molecules/benzene"
+          },
+          {
+            "label": "NCBI PubChem · CID 241",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/241"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000003e400000001-v1": {
+    "mol": "mol-35417899d971a36fe4a4d35c1aa79436c20e89c3cd343a44496515e983c9ace9",
+    "file": "3b9d99f38ce41259b5b2c01294e7069993eeacba6a906eb39127879e4d40d108",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:phenol",
+        "entryKey": "",
+        "version": "pc-000003e400000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Phenol · Molecule record",
+            "url": "/molecules/phenol"
+          },
+          {
+            "label": "NCBI PubChem · CID 996",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/996"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000002c800000001-v1": {
+    "mol": "mol-0781e4806084c7af37d305d6176175fddbeb86f22b20b67b4e57d48bd42d8f5a",
+    "file": "3ac9cde2b3b351702537367490d07a01c4ff1cd13a8da2f52d25f91aa2a1ce09",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:formaldehyde",
+        "entryKey": "",
+        "version": "pc-000002c800000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Formaldehyde · Molecule record",
+            "url": "/molecules/formaldehyde"
+          },
+          {
+            "label": "NCBI PubChem · CID 712",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/712"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000000b000000001-v1": {
+    "mol": "mol-ac1db569dc8732ceae38da68c8dfebf959b2b43e9df0e0d6e014c508850561ce",
+    "file": "75589ad70ea441252ac285ba40402747f4973e4eeeacd5466d2fbd2297bf415b",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:acetic-acid",
+        "entryKey": "",
+        "version": "pc-000000b000000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Acetic Acid · Molecule record",
+            "url": "/molecules/acetic-acid"
+          },
+          {
+            "label": "NCBI PubChem · CID 176",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/176"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000000de00000001-v1": {
+    "mol": "mol-5e8623ee0aee60d0f7a07f82319807442119d443341d3a6eb1fef8f138473c2f",
+    "file": "cddeba1146259c780659509836eb52f548842f4c4f716aa7ac7257847605f99b",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:ammonia",
+        "entryKey": "",
+        "version": "pc-000000de00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Ammonia · Molecule record",
+            "url": "/molecules/ammonia"
+          },
+          {
+            "label": "NCBI PubChem · CID 222",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/222"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000031000000001-v1": {
+    "mol": "mol-b4c3b9ebcadc7607cd8690272a71cff94f41913cae84a8b1b838eba2dfc93715",
+    "file": "2f01453ecb7de36bda62b6429a418f3d2f5bb9d027ab3c673772d80c246d0af2",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:hydrogen-peroxide",
+        "entryKey": "",
+        "version": "pc-0000031000000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Hydrogen Peroxide · Molecule record",
+            "url": "/molecules/hydrogen-peroxide"
+          },
+          {
+            "label": "NCBI PubChem · CID 784",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/784"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000032700000001-v1": {
+    "mol": "mol-a8e2c2160fc8d111a8a56f1db140f0a06fe243c93727d6a09e77fcc60b86c2fb",
+    "file": "b6c0d685e18b92b774ad9c059af34ee0aa40c8458bf0a826a605ce2937ddacc5",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:iodine",
+        "entryKey": "",
+        "version": "pc-0000032700000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Iodine · Molecule record",
+            "url": "/molecules/iodine"
+          },
+          {
+            "label": "NCBI PubChem · CID 807",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/807"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000017e300000001-v1": {
+    "mol": "mol-4fe54346f48ea24ff1d62c58a195962a431a2799dc107a650fbde7525bd2b7d0",
+    "file": "414c3224c8afffd06a2e474e11d0d6c042d587a820652938a681acbc5db5b8cd",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:aniline",
+        "entryKey": "",
+        "version": "pc-000017e300000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Aniline · Molecule record",
+            "url": "/molecules/aniline"
+          },
+          {
+            "label": "NCBI PubChem · CID 6115",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/6115"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000002a700000001-v1": {
+    "mol": "mol-d93f16edd4d1dc5e520ad091fee823a1cb684469a88661e793f134700fd93213",
+    "file": "e002575de33f23023c697edc133e7012424d78e0ebda287e164c1744e72f9db5",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:dimethyl-sulfoxide",
+        "entryKey": "",
+        "version": "pc-000002a700000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Dimethyl Sulfoxide · Molecule record",
+            "url": "/molecules/dimethyl-sulfoxide"
+          },
+          {
+            "label": "NCBI PubChem · CID 679",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/679"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000185400000001-v1": {
+    "mol": "mol-e9a082000ce7f83976b11653603934d0554cca95b79a282b1b1700bcc2cc6398",
+    "file": "05cb0ed5127a150b16b0a87018133847576d13b5eb598d3328b0cf2ea657b9d7",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:dimethylformamide",
+        "entryKey": "",
+        "version": "pc-0000185400000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Dimethylformamide · Molecule record",
+            "url": "/molecules/dimethylformamide"
+          },
+          {
+            "label": "NCBI PubChem · CID 6228",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/6228"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000041900000001-v1": {
+    "mol": "mol-86d0239e5c933d5c0bc1d5a72c33ba948bf048069b3aeeb283e9fbe40cc9c32d",
+    "file": "c2124f20e8d7e53ebdf919f372cdf050921e0565f86f9d4ce48d44c42edffc08",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:pyridine",
+        "entryKey": "",
+        "version": "pc-0000041900000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Pyridine · Molecule record",
+            "url": "/molecules/pyridine"
+          },
+          {
+            "label": "NCBI PubChem · CID 1049",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/1049"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00001eee00000001-v1": {
+    "mol": "mol-0d09817b5214d1b3830755284ff638d272915562f7288884a4db2b3861de0488",
+    "file": "ecd06573c676090b01cefcb263ec49570248e8bd5c6b4adfec554f93c2fe3637",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:acetic-anhydride",
+        "entryKey": "",
+        "version": "pc-00001eee00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Acetic Anhydride · Molecule record",
+            "url": "/molecules/acetic-anhydride"
+          },
+          {
+            "label": "NCBI PubChem · CID 7918",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/7918"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000000f300000001-v1": {
+    "mol": "mol-328e036b6c9437142a65640beaccaa3194345d77fab8d13de8ff87dfdb452989",
+    "file": "3c7cb49e80e476700e48731c48991f40a2621d8738226fc4c19f773fa6c3ac7e",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:benzoic-acid",
+        "entryKey": "",
+        "version": "pc-000000f300000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Benzoic Acid · Molecule record",
+            "url": "/molecules/benzoic-acid"
+          },
+          {
+            "label": "NCBI PubChem · CID 243",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/243"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00005f5800000001-v1": {
+    "mol": "mol-fbb5affce6177b7cfa6c97797821c8c5288799885ad5a9727b869588a60eda5d",
+    "file": "e996e41e5014e9684c6a33fc7099687e328cbe84553a278d9cc3d5b36a1710dd",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:bromine",
+        "entryKey": "",
+        "version": "pc-00005f5800000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Bromine · Molecule record",
+            "url": "/molecules/bromine"
+          },
+          {
+            "label": "NCBI PubChem · CID 24408",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/24408"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00005fce00000001-v1": {
+    "mol": "mol-3376382eed70f322bf9305ec14c78a05e789c09539bbf90cdadc52f6894438fe",
+    "file": "6bfaad589fbe3b7d3c443df8b4d7f9a0324581ef6e4cb156ec6be2b4723bcba9",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:chlorine",
+        "entryKey": "",
+        "version": "pc-00005fce00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Chlorine · Molecule record",
+            "url": "/molecules/chlorine"
+          },
+          {
+            "label": "NCBI PubChem · CID 24526",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/24526"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-0000015200000001-v1": {
+    "mol": "mol-9d8fe5051032879a51f884ee2ef57f9c68231ca51e9e78118ce4a3d0309b16e0",
+    "file": "300bc06afaa8209d6628debf9553e5bdb52abb6c9aeafb5b968bfb2955847ca4",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:salicylic-acid",
+        "entryKey": "",
+        "version": "pc-0000015200000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Salicylic acid · Molecule record",
+            "url": "/molecules/salicylic-acid"
+          },
+          {
+            "label": "NCBI PubChem · CID 338",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/338"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00001cf200000001-v1": {
+    "mol": "mol-ba2d544fedbfa22d09758436c4d56dc29237ee11b5ea9ac7a0f0bf71f8d10129",
+    "file": "e4d57d6c159d812d53fbb1c8d59e167c494548314269195507b2f52c1e5a28ce",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:acetophenone",
+        "entryKey": "",
+        "version": "pc-00001cf200000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Acetophenone · Molecule record",
+            "url": "/molecules/acetophenone"
+          },
+          {
+            "label": "NCBI PubChem · CID 7410",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/7410"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-000002a900000001-v1": {
+    "mol": "mol-c4011167198a7513b77cb30cd4bd7ed971af83438d44b017e186de18b3fb24da",
+    "file": "93234cf29278524d75bdc7118dd9c0847a8720dc14efe796ea0f724825bde5c8",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:dopamine",
+        "entryKey": "",
+        "version": "pc-000002a900000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Dopamine · Molecule record",
+            "url": "/molecules/dopamine"
+          },
+          {
+            "label": "NCBI PubChem · CID 681",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/681"
+          }
+        ]
+      }
+    ]
+  },
+  "pc-00001f1f00000001-v1": {
+    "mol": "mol-ecc156c619958dd0b0e6f4cc6b77357b0579b62bdf33c28b6730838717ac22d3",
+    "file": "56cc00482819a8156a7fddd180357a4841ee87a90caec8a155357990236e6442",
+    "references": [
+      {
+        "kind": "library",
+        "recordKey": "compound:cyclohexanone",
+        "entryKey": "",
+        "version": "pc-00001f1f00000001-v1",
+        "method": "PubChem3D · generated conformer",
+        "links": [
+          {
+            "label": "Cyclohexanone · Molecule record",
+            "url": "/molecules/cyclohexanone"
+          },
+          {
+            "label": "NCBI PubChem · CID 7967",
+            "url": "https://pubchem.ncbi.nlm.nih.gov/compound/7967"
+          }
+        ]
+      }
+    ]
+  }
+}

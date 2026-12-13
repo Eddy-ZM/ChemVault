@@ -1,6 +1,7 @@
 // Workspace v1 is also the interchange schema. Validate untrusted files before
 // opening a write transaction. Never spread unknown input into stored objects.
 import { LIMITS } from '../chem/limits.js';
+import sources from '../content/structure-sources.json' with { type: 'json' };
 const MiB = 1024 * 1024;
 export const limits = Object.freeze({
   backup: 64 * MiB,
@@ -73,7 +74,7 @@ export function checkFavorite(item) {
   check(item.url === path, 'A favorite points to the wrong public record.');
 }
 
-function checkSource(source) {
+function checkSource(source, structure) {
   fields(source, 'kind recordKey entryKey version method links');
   check(source.kind === 'library' || source.kind === 'import');
   for (const key of [source.recordKey, source.entryKey]) {
@@ -94,6 +95,28 @@ function checkSource(source) {
     try { url = new URL(link.url); } catch { throw new VaultError(message); }
     check(url.protocol === 'https:' && !url.username && !url.password, message);
   }
+  const message='The source does not match this structure version. Choose the original backup.';
+  if (source.kind==='import') {
+    check(!source.recordKey && !source.entryKey && source.version===structure.id &&
+      !source.links.length && source.method===importMethod(structure), message);
+    return;
+  }
+  check(Object.hasOwn(sources,source.version), 'Unknown library version. Open this backup with an up-to-date copy of ChemVault.');
+  const pin=sources[source.version];
+  check(structure.recordIndex===0 && pin.mol===structure.id && pin.references.some(ref=>
+    ref.recordKey===source.recordKey && ref.entryKey===source.entryKey &&
+    ref.method===source.method && ref.links.length===source.links.length &&
+    ref.links.every((link,i)=>link.url===source.links[i].url && link.label===source.links[i].label)
+  ), message);
+}
+
+export const importMethod=structure=>structure.dimension===3?'Imported coordinates · V2000 (Å)':'Imported drawing · V2000';
+
+export async function checkLibraryFile(source, bytes) {
+  if (source.kind!=='library') return;
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  const hash=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+  check(sources[source.version]?.file===hash,'The original file does not match the published conformer. No records were imported.');
 }
 
 export function checkAttachment(attachment, original = false) {
@@ -188,8 +211,8 @@ export function checkWorkspace(w) {
   date(w.createdAt);
   date(w.updatedAt);
   if (w.deletedAt !== null) date(w.deletedAt);
-  checkSource(w.source);
   const ids = checkStructure(w.structure);
+  checkSource(w.source,w.structure);
   checkView(w.view, w.structure);
   const checkAtoms = (values, min, max = ids.size) => {
     array(values, max, min);

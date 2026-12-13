@@ -1,4 +1,4 @@
-import { $, onAction, notice, errorMessage, download, updateStatus } from './common.js';
+import { $, onAction, notice, errorMessage, download } from './common.js';
 import { atomName, icon, button } from './html.js';
 import { getModel, fromModel } from '../editor/workspace.js';
 import { initialView } from '../view/geometry.js';
@@ -24,16 +24,18 @@ export async function previewModel(root) {
   const structure=model.structure, mode=root.dataset.mode;
   const defaults={...initialView(model.source.recordKey,structure),mode};
   const view={...defaults};
-  let selected='';
+  let selected='', unavailable=false;
   function sync() {
+    host.setAttribute('aria-label',model.title+(view.mode==='3d'?'. Drag or use the arrow keys to rotate.':'. 2D connectivity.')+' Use plus and minus to zoom.');
+    action('3d').disabled=unavailable;
     for (const option of ['2d','3d']) action(option).setAttribute('aria-pressed',String(option===view.mode));
     action('rotate').disabled=view.mode==='2d';
     tip.innerHTML=selected ? atomName(structure.atoms.find(a=>a.id===selected))+' selected' :
-      (view.mode==='3d'?icon('move-3d',17)+' Drag to rotate':'2D connectivity');
+      (unavailable?'3D unavailable · 2D connectivity':view.mode==='3d'?icon('move-3d',17)+' Drag to rotate':'2D connectivity');
   }
   const scene=viewer(host,structure,view,{
     onPick(id){ selected=selected===id?'':id;scene.update(selected?[selected]:[]);sync(); },
-    onChange:sync,onWarning:msg=>updateStatus(tip,msg),
+    onChange:sync,onWarning:()=>{ unavailable=true; sync(); },
   });
   const toggle=mode=>scene.change({mode,zoom:1});
   onAction(root,{
@@ -41,7 +43,7 @@ export async function previewModel(root) {
     reset:()=>{ selected=''; scene.update([]); scene.change({...defaults,mode:view.mode}); },
     rotate:()=>scene.rotate(.12,.45),
   });
-  for (const name of ['2d','3d','reset']) action(name).disabled=false;
+  for (const name of ['2d','reset']) action(name).disabled=false;
   sync();
 }
 

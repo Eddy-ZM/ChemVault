@@ -23,16 +23,16 @@ export function preview(model, {guide=false,home=false,mode='3d'}={}) {
   return `<section class="preview ${home?'feature-model':''}" data-model="${esc(model.source.recordKey)}" data-mode="${mode}" aria-label="${esc(label)} interactive structure">
     <header>
       <div><a class="model-title" href="${esc(model.url)}">${esc(label)}</a><span class="model-formula">${formula(model.formula)}</span></div>
-      <div class="segmented">${button('2d','2D',null,'','disabled aria-pressed="'+(mode==='2d')+'"')}${button('3d','3D',null,'','disabled aria-pressed="'+(mode==='3d')+'"')}</div>
+      <div class="segmented">${button('2d','2D',null,'','disabled aria-pressed="true"')}${button('3d','3D',null,'','disabled aria-pressed="false"')}</div>
     </header>
     <div class="model-scene">
-      <div class="viewer" tabindex="0" role="group" aria-label="${esc(label)}. Drag or use the arrow keys to rotate. Use plus and minus to zoom.">${diagram(model.structure,model.title+' connectivity',false)}</div>
+      <div class="viewer" tabindex="0" role="group" aria-label="${esc(label)}. 2D connectivity.">${diagram(model.structure,model.title+' connectivity',false)}</div>
       <div class="preview-controls">
         <button disabled type="button" class="icon-btn" data-action="rotate" aria-label="Rotate structure">${icon('rotate-cw',18)}</button>
         <button disabled type="button" class="icon-btn" data-action="reset" aria-label="Reset view">${icon('maximize',18)}</button>
       </div>
     </div>
-    <footer><span class="model-tip" role="status">${icon('move-3d',17)} ${mode==='3d'?'Drag to rotate':'2D connectivity'}</span>${linkedModel(model,guide)}</footer>
+    <footer><span class="model-tip" role="status">2D connectivity</span>${linkedModel(model,guide)}</footer>
   </section>`;
 }
 

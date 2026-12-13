@@ -63,7 +63,12 @@ export function download(name, data, type='application/octet-stream') {
   setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 export function failure(root, title, text) {
-  root.innerHTML=`<div class="empty panel"><div class="symbol">${icon('circle-alert',28)}</div><h2>${esc(title)}</h2><p role="alert">${esc(text)}</p><div class="actions">${button('retry','Retry','refresh-cw')}<a class="btn" href="/molecules">Browse molecules</a><a class="btn" href="/vault">My Vault</a></div></div>`;
+  const vault=root.classList.contains('vault');
+  if (vault && /storage is blocked/i.test(text)) text='Browser storage is blocked. Allow site storage, then retry. You can still open a structure in Workbench and export a backup without saving.';
+  root.innerHTML=`<div class="empty panel"><div class="symbol">${icon('circle-alert',28)}</div>
+    <h1>${esc(vault?'My Vault is unavailable':title)}</h1><p role="alert">${esc(text)}</p>
+    <div class="actions">${button('retry','Retry','refresh-cw')}<a class="btn" href="/molecules">Browse molecules</a>
+    ${vault?'<a class="btn" href="/workbench">Open Workbench</a>':'<a class="btn" href="/vault">My Vault</a>'}</div></div>`;
   $('[data-action="retry"]',root).onclick=()=>location.reload();
 }
 

@@ -3,7 +3,7 @@ import { parseStructure } from '../chem/parse.js';
 import { decodeAttachment } from './attachments.js';
 import { crc32 } from './checksum.js';
 import { snapshotId } from './legacy.js';
-import { check, checkEnvelope, checkWorkspace, VaultError } from './schema.js';
+import { check, checkEnvelope, checkWorkspace, checkLibraryFile, VaultError } from './schema.js';
 
 function equalRows(actual, expected) {
   return actual.length === expected.length &&
@@ -12,9 +12,11 @@ function equalRows(actual, expected) {
 
 async function verifyStructure(workspace) {
   const { structure, attachments: [original] } = workspace;
+  const bytes=decodeAttachment(original);
+  await checkLibraryFile(workspace.source,bytes);
   let parsed;
   try {
-    const text = new TextDecoder('utf-8', { fatal: true }).decode(decodeAttachment(original));
+    const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     const format = original.name.split('.').pop().toLowerCase();
     parsed = await parseStructure(text, structure.recordIndex, format);
   } catch {

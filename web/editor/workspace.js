@@ -2,13 +2,15 @@ import { initialView } from '../view/geometry.js';
 import { measure } from '../chem/index.js';
 import { fetchData } from '../ui/common.js';
 import { labelAtoms } from '../ui/html.js';
+import { importMethod, checkLibraryFile } from '../vault/schema.js';
+import { decodeAttachment } from '../vault/attachments.js';
 
 export function fromStructure(title,structure,attachment,source) {
   const now=new Date().toISOString();
   return {
     schemaVersion:1,id:crypto.randomUUID(),revision:0,title,createdAt:now,updatedAt:now,deletedAt:null,
     source:source || {kind:'import',recordKey:'',entryKey:'',version:structure.id,
-      method:structure.dimension===3?'Imported coordinates · V2000 (Å)':'Imported drawing · V2000',links:[]},
+      method:importMethod(structure),links:[]},
     structure,attachments:[attachment],view:initialView(source?.recordKey,structure),
     selection:[],measurements:[],annotations:[],notes:'',
   };
@@ -17,9 +19,10 @@ export function fromStructure(title,structure,attachment,source) {
 export async function getModel(key, version, signal) {
   if (!/^compound:[a-z0-9-]+$/.test(key)) throw new Error('Select a molecule with a linked structure.');
   const model=await fetchData('/v1/models/'+key.slice(9)+'.json',signal);
-  if (key!==model?.source?.recordKey || (version && version!==model.source.version)) {
+  if (model?.source?.kind!=='library' || key!==model.source.recordKey || (version && version!==model.source.version)) {
     throw new Error('This structure version is unavailable. Reopen your saved copy or check the molecule record.');
   }
+  await checkLibraryFile(model.source,decodeAttachment(model.attachment));
   return model;
 }
 

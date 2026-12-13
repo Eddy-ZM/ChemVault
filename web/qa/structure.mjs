@@ -275,7 +275,10 @@ async function checkRendering(mode) {
     await page.locator('.viewer svg text').first().waitFor();
     assert(await button('Measure').isDisabled());
     assert.equal(await button('2D').getAttribute('aria-pressed'), 'true');
-    report.webgl.bothCanvasAPIsDisabled = 'SVG retained';
+    assert(await button('3D').isDisabled());
+    assert.match(await field('view-warning').innerText(), /3D display is unavailable/);
+    assert.doesNotMatch(await field('view-help').innerText(), /Switch to 3D/);
+    report.webgl.bothCanvasAPIsDisabled = 'SVG retained with 3D unavailable';
   } else {
     await field('view-warning').filter({ hasText: /software/i }).waitFor();
     const cpu = page.locator('.viewer canvas').first();

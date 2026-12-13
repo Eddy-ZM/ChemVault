@@ -29,10 +29,10 @@ export function viewer(host, structure, view, { onPick, onChange, onWarning, enh
   const [cpu, gpu, svg] = host.children;
   const abort = new AbortController();
   const listen = (name, fn, options={}) => host.addEventListener(name,fn,{...options,signal:abort.signal});
-  let frame, gl, inert = false, start, selected = [], marked = new Set(), pending = 0;
+  let frame, gl, inert = false, canvasFailed = false, start, selected = [], marked = new Set(), pending = 0;
   function draw() {
-    if (inert) return;
     pending = 0;
+    if (inert || (canvasFailed && !structure.layout)) return;
     const width=host.clientWidth, height=host.clientHeight;
     if (!width || !height) return;
     frame = frameFor(structure, view, width, height);
@@ -47,13 +47,17 @@ export function viewer(host, structure, view, { onPick, onChange, onWarning, enh
     } else {
       try { paint(cpu,frame,view.style); }
       catch {
+        canvasFailed=true;
         if (structure.layout) {
           view.mode='2d';
-          onWarning('3D display is unavailable. The 2D view, notes and export are still available.');
-          onChange();
+          onWarning('3D display is unavailable. The 2D view, notes and export are still available.',true);
           return draw();
         }
-        onWarning('The drawing is unavailable. Use the atom list, notes and export.');
+        frame=null;
+        cpu.hidden=true;
+        svg.innerHTML='';
+        onWarning('The drawing is unavailable. Use the atom list, notes and export.',true);
+        return;
       }
     }
     svg.innerHTML = diagram + overlay(frame, view, selected, marked);
@@ -61,12 +65,13 @@ export function viewer(host, structure, view, { onPick, onChange, onWarning, enh
   const refresh = () => { if (!pending) pending=requestAnimationFrame(draw); };
   function fallback() {
     gl?.dispose(); gl=null;
-    if (!inert) {
+    if (!inert && !canvasFailed) {
       onWarning('Using a software view. Coordinates and measurements are unchanged.');
       refresh();
     }
   }
   function change(patch) {
+    if (canvasFailed && patch.mode==='3d') return;
     Object.assign(view,patch);
     onChange();
     refresh();
@@ -115,10 +120,10 @@ export function viewer(host, structure, view, { onPick, onChange, onWarning, enh
   const resize = new ResizeObserver(refresh);
   resize.observe(host);
   draw();
-  if (enhanced && structure.dimension===3 && structure.atoms.length<=500 &&
+  if (enhanced && !canvasFailed && structure.dimension===3 && structure.atoms.length<=500 &&
       !structure.bonds.some(b=>b.order===4)) {
     import('./gl.js').then(({createRenderer})=>{
-      if (inert) return;
+      if (inert || canvasFailed) return;
       gl=createRenderer(gpu,structure,fallback);
       refresh();
     }).catch(fallback);

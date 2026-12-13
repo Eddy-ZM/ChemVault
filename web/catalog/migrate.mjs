@@ -45,6 +45,11 @@ function prose(text) {
     .replace(/\bcm-1\b/g, "cm⁻¹");
 }
 
+// Mixtures, classes, unspecified stereochemistry and related ions are
+// search terms only. They do not establish the identity of a molecule.
+const relatedTerms = new Set(["formalin", "peroxide", "bicyclic aromatic hydrocarbon", "hydrogen chloride",
+  "bleach", "permanganate", "dextrose"]);
+
 function migrateRecord(row) {
   const { id, type, typeLabel, title } = row;
   const key = `${type}:${id}`;
@@ -59,7 +64,7 @@ function migrateRecord(row) {
   const names = molecule && !generated
     ? row.sections.find(section => section.title === "Identifiers")?.items || [] : [];
   const aliases = unique(names.filter(name =>
-    !casNumber.test(name) && name !== notation && name.toLowerCase() !== title.toLowerCase()));
+    !casNumber.test(name) && !relatedTerms.has(name.toLowerCase()) && name !== notation && name.toLowerCase() !== title.toLowerCase()));
   const identifiers = unique([...names.filter(name => casNumber.test(name)), ...extra.identifiers]);
   const sections = [];
   if (!molecule && notation) {
@@ -90,7 +95,7 @@ function migrateRecord(row) {
     key, id, type, typeLabel, title, topic, summary,
     formula: molecule ? notation : "",
     aliases, identifiers,
-    tags: unique(row.tags.filter(eligible)),
+    tags: unique([...row.tags.filter(eligible), ...names.filter(name => relatedTerms.has(name.toLowerCase()))]),
     sections: sections.filter(s => s.items.length !== 1 || s.items[0] !== summary),
     sources: extra.sources,
     provenance: generated ? "ChemVault systematic catalogue" : "ChemVault local catalogue",
