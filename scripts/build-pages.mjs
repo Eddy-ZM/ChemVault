@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { buildProduct } from "../web/build.mjs";
 
 const root = process.cwd();
 const outDir = path.join(root, "dist");
@@ -40,6 +41,7 @@ for (const entry of entries) {
   copyRecursive(source, path.join(outDir, entry), entry);
 }
 
+await buildProduct(outDir);
 const summary = scan(outDir);
 const manifest = {
   generatedAt: new Date().toISOString(),
