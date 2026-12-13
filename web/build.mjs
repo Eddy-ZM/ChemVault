@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { build } from 'esbuild';
+import { emitDesign } from '../design/sync.mjs';
 import { migrate } from './catalog/migrate.mjs';
 import { makeIndex } from './catalog/search.js';
 import { LEGACY_PAGES } from './catalog/legacy.js';
@@ -49,7 +50,7 @@ export async function buildProduct(out) {
   const {records,models}=await buildLibrary(migrated.records);
   verifyPins(models);
   const index=makeIndex(records);
-  await bundle(out);
+  await Promise.all([bundle(out),emitDesign(path.join(out,'cv'))]);
   const made=new Set(), dirs=new Set();
   function write(name,data) {
     const destination=path.resolve(out,name);
@@ -79,13 +80,15 @@ export async function buildProduct(out) {
   write('vault.html',vault());
   write('404.html',missing());
   for (const [name,html] of secondaryPages(source.records.length)) write(name,html);
-  // Keep the standalone legal documents intact, pointing to the final Pages URL.
+
+  // Reuse the published legal text verbatim inside the standard page layout.
   for (const name of ['privacy','terms']) {
     const file='pages/'+name+'.html';
-    write(file,fs.readFileSync(file,'utf8').replace(
-      `rel="canonical" href="https://chemvault.science/${name}"`,
-      `rel="canonical" href="https://chemvault.science/pages/${name}"`)
-      .replace('<footer>',name==='privacy'?'<footer><nav aria-label="More information"><a href="/">ChemVault home</a> · <a href="/pages/terms">Terms</a></nav>':'<footer>'));
+    const document=fs.readFileSync(file,'utf8');
+    const content=document.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
+    if (!content || /<script\b/i.test(content)) throw Error('Review '+file);
+    const title=name==='privacy'?'Privacy Policy':'Terms of Service';
+    write(file,page({path:'/pages/'+name,title,kind:'legal',description:'ChemVault '+title,content}));
   }
   for (const slug of LEGACY_PAGES) {
     write('pages/'+slug+'.html',page({path:'/pages/'+slug,kind:'legacy',noindex:true,

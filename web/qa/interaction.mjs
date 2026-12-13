@@ -204,7 +204,7 @@ async function loading() {
     assert(await p.locator('main h1').isVisible());
     assert(await p.locator('.viewer svg').first().isVisible());
     const surface=await p.evaluate(()=>[getComputedStyle(document.body).backgroundColor,getComputedStyle(document.body).opacity]);
-    assert.deepEqual(surface,['rgb(248, 250, 252)','1']);
+    assert.deepEqual(surface,[name==='home'?'rgb(255, 255, 255)':'rgb(247, 248, 250)','1']);
     if(name==='guide') await p.screenshot({path:path.join(folder,'reading-without-js.png')});
   }
   pass('Loading status and server-rendered first paint with scripting disabled');

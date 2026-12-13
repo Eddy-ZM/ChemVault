@@ -264,7 +264,7 @@
       <summary aria-label="Open product switcher">Apps</summary>
       <div class="cv-app-switcher__menu">
         ${commercial().modules.map((module) => `
-          <a href="${esc(module.route)}">
+          <a data-cv-link href="${esc(module.route)}">
             <span class="cv-app-switcher__icon">${moduleIcon(module.icon)}</span>
             <span><strong>${esc(module.name)}</strong><small>${esc(statusLabel(module.status))} | ${esc(planLabel(module.accessLevel))}</small></span>
           </a>
@@ -488,7 +488,7 @@
           <span>${esc(planLabel(module.accessLevel))}</span>
           ${locked ? "<span>Locked</span>" : "<span>Available</span>"}
         </div>
-        <a class="secondary-button" href="${esc(module.route)}">${esc(module.ctaLabel)}</a>
+        <a class="secondary-button" data-cv-link href="${esc(module.route)}">${esc(module.ctaLabel)}</a>
       </article>
     `;
   }
@@ -561,13 +561,13 @@
           <span class="section-kicker">Files</span>
           <h3>Private research storage</h3>
           <p>Open ChemVault Files to see current storage usage, uploads, shares, and activity.</p>
-          <a class="secondary-button" href="https://file.chemvault.science/">Open Files</a>
+          <a class="secondary-button" data-cv-link href="https://file.chemvault.science/">Open Files</a>
         </section>
         <section class="cv-dashboard-panel">
           <span class="section-kicker">Model</span>
           <h3>Local tools and cloud quantum</h3>
           <p>Viewer, local engines, and local export remain free. Cloud quantum checks the server-resolved subscription and daily allowance.</p>
-          <a class="secondary-button" href="https://model.chemvault.science/">Open Model</a>
+          <a class="secondary-button" data-cv-link href="https://model.chemvault.science/">Open Model</a>
         </section>
         <section class="cv-dashboard-panel">
           <span class="section-kicker">Team/Lab</span>

@@ -1,8 +1,8 @@
 /* Typesetting for existing information pages, service links and forms. */
 .secondary{max-width:1060px;padding-block:clamp(2rem,5vw,4.5rem);overflow-wrap:anywhere}
 .secondary :where(section,article,aside,div,form,fieldset){min-width:0}
-.secondary h1{max-width:23ch;font-size:clamp(2.35rem,4vw,3.95rem);margin:10px 0 18px}
-.secondary h2{font-size:clamp(1.65rem,3vw,2.25rem);margin:8px 0 16px}
+.secondary h1{max-width:23ch;font-size:clamp(2rem,3.5vw,3rem);margin:10px 0 18px}
+.secondary h2{font-size:clamp(1.5rem,2.6vw,2rem);margin:8px 0 16px}
 .secondary h3{font-size:1.13rem;margin:8px 0}
 .secondary p{max-width:72ch;line-height:1.72;margin:12px 0}
 .secondary li+li{margin-top:8px}
@@ -15,7 +15,7 @@
 .secondary :is(.two-column,.page-hero-grid,.academic-page-hero>.container,.forms-hero__grid){
   display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);align-items:start;gap:28px}
 .secondary :is(.feature-card,.contact-card,.portal-card,.academic-note-card,.project-card,.apple-profile-card,.apple-board-grid>*,.page-index-panel,.page-index-card,.cv-feature-panel,.cv-hero-metrics,.cv-module-card,.cv-dashboard-panel,.cv-lead-panel,.cv-locked-card,.forms-panel,.panel){
-  display:block;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2.5vw,28px)}
+  display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--cv-panel);padding:clamp(16px,2.5vw,28px)}
 .secondary :is(.cv-hero-metrics>div,.page-index-panel,.page-index-card,.cv-form-grid,.cv-lead-form,.forms-grid,.forms-form){display:grid;gap:12px}
 .secondary :is(.research-direction,.roadmap-item,.cv-module-category,.cv-hero-metrics>div+div){margin-top:24px}
 .secondary :is(.project-card,.feature-card,.academic-note-card,.apple-profile-card,.contact-card,.panel) h2{font-size:1.55rem}

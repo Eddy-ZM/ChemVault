@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import axe from 'axe-core';
+import { products } from '../../design/products.mjs';
 import { secondaryPages, secondaryURLs } from '../pages/secondary.mjs';
 
 const baseURL = new URL(process.env.CV_PREVIEW || 'http://127.0.0.1:8788').origin;
@@ -24,6 +25,16 @@ const services = {
   security:[reportLink,contact], privacy:[reportLink,contact], terms:[contact],
   'account-export':[contact], 'account-delete':[contact],
 };
+// Check both the production destination in the built document and the exact local
+// navigation target. Other external links retain the original allowlist.
+function previewLink(href) {
+  const url=new URL(href);
+  const product=Object.values(products).find(p=>p.origin===url.origin);
+  if (!product) return href;
+  const destination=new URL(baseURL);
+  destination.port=product.port;
+  return new URL(url.pathname+url.search+url.hash,destination).href;
+}
 const launch = {
   'file-library':'Open ChemVault Files', mail:'Open ChemVault Mail', 'molecular-modeling':'Open Molecule Studio',
   docs:'Open ChemVault Docs', projects:'Open ChemVault Lab', security:'Security report form',
@@ -83,6 +94,7 @@ function inspect() {
     canonical:document.querySelector('link[rel=canonical]')?.href,
     noindex:document.querySelector('meta[name=robots]')?.content.includes('noindex') || false,
     overflow:document.documentElement.scrollWidth - innerWidth, clipped, spacing,
+    original:links.map(el=>el.dataset.cvOriginal).filter(Boolean),
     hrefs:hrefs('body'), main:hrefs('main'), header:hrefs('header nav'), footer:hrefs('footer'),
     anchors:[...document.querySelectorAll('[id]')].map(el => el.id),
     missingFragments:links.filter(el => el.hash && el.pathname===location.pathname && !document.getElementById(el.hash.slice(1))).map(el => el.hash),
@@ -110,11 +122,16 @@ async function check(page, cdp, path, width) {
     await page.getByRole('heading',{level:1}).count()===1, 'Main landmark and heading');
   const indexed = secondaryURLs.includes(path) || legal.includes(path);
   verify(indexed ? !state.noindex && state.canonical==='https://chemvault.science'+path : state.noindex, 'SEO policy');
+  const source = await response.text();
+  for (const href of [docs,...(services[slug]||[])]) {
+    verify(source.includes('href="'+href+'"') || (slug==='dashboard' && state.original.includes(href)),
+      'Missing canonical link '+href);
+  }
   if (!legal.includes(path)) {
     verify(await page.getByRole('navigation',{name:'Main navigation'}).count()===1 &&
       nav.every(href => state.header.includes(href)), 'Main navigation');
     verify(await page.getByRole('contentinfo').count()===1 &&
-      [...legal,'/pages/sitemap','/help',docs].every(href => state.footer.includes(href)), 'Footer navigation');
+      [...legal,'/pages/sitemap','/help',previewLink(docs)].every(href => state.footer.includes(href)), 'Footer navigation');
     verify(['/','/search','/workbench?open=file'].every(href => state.hrefs.includes(href)), 'Home, search and import');
   } else if (slug==='terms') {
     verify(state.footer.includes('/') && await page.getByRole('navigation',{name:'Contents'}).count()===1, 'Terms navigation');
@@ -122,7 +139,7 @@ async function check(page, cdp, path, width) {
     verify(state.hrefs.includes('/') && state.hrefs.includes('/pages/terms'), 'Privacy navigation');
   }
   if (slug==='sitemap') verify(paths.every(p => p===path || state.main.includes(p)), 'Directory coverage');
-  const expectedLinks = services[slug] || [];
+  const expectedLinks = (services[slug] || []).map(previewLink);
   for (const href of expectedLinks) verify(state.main.includes(href), 'Missing service '+href);
   if (launch[slug]) {
     const button = page.getByRole('main').getByRole('link',{name:launch[slug],exact:true});
@@ -132,7 +149,7 @@ async function check(page, cdp, path, width) {
   for (const href of state.hrefs) {
     const url = new URL(href,page.url());
     if (url.origin===baseURL) internal.add(url.pathname+url.search);
-    else verify(href===docs || expectedLinks.includes(href), 'Unexpected link '+href);
+    else verify(href===previewLink(docs) || expectedLinks.includes(href), 'Unexpected link '+href);
   }
   const expected = forms[slug] || {};
   verify(state.forms.length===Object.keys(expected).length, 'Form count');

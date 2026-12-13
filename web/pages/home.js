@@ -1,57 +1,139 @@
-import { esc, icon, formula } from '../ui/html.js';
+
+import { esc, icon, formula, linkToSource, workbenchURL } from '../ui/html.js';
 import { diagram } from '../view/drawing.js';
 import { chair } from '../content/guide.js';
+import { products } from '../../design/products.mjs';
 import { preview } from './detail.js';
-import { page, searchBox } from './shell.js';
+import { page, searchBox, service } from './shell.js';
 
-function readingLinks(records) {
-  const picks = [
-    [chair.key,'Study guide','book-open'],
-    ['concept:aromaticity','Structure and bonding','hexagon'],
-    ['concept:beer-lambert','Quantitative analysis','chart-no-axes-column'],
-  ];
-  return picks.map(([key,name,glyph])=>{
-    const item=records.find(r=>r.key===key);
-    return `<a class="reading-link" href="${item.url}">
-      <span class="symbol">${icon(glyph,24)}</span>
-      <span><small>${esc(name)}</small><strong>${esc(item.title)}</strong></span>${icon('arrow-right',21)}
-    </a>`;
+// An orthographic projection of the deposited coordinates. Keep the same labels and
+// atom order as the guide, omitting all hydrogens except the pair attached to C1.
+function chairFigure(model) {
+  const {atoms,bonds}=model.structure;
+  const points=new Map();
+  const yaw=.142, pitch=.263;
+  for (const atom of atoms.slice(0,8)) {
+    const u=atom.y*Math.cos(yaw)+atom.x*Math.sin(yaw);
+    const v=atom.x*Math.cos(yaw)-atom.y*Math.sin(yaw);
+    points.set(atom.id,[+(264+70*u).toFixed(2),+(120+70*(v*Math.sin(pitch)-atom.z*Math.cos(pitch))).toFixed(2)]);
+  }
+  const [a,b]=atoms;
+  const distance=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z).toFixed(4);
+  const edges=bonds.filter(edge=>points.has(edge.a)&&points.has(edge.b)).map(edge=>{
+    const [x1,y1]=points.get(edge.a),[x2,y2]=points.get(edge.b);
+    const mode=edge.a==='a1' && edge.b==='a2'?'measure':edge.b==='a7'||edge.b==='a8'?'hydrogen':'ring';
+    return `<line class="${mode}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
   }).join('');
+  const labels={a1:'C1',a2:'C2',a7:'H7',a8:'H8'};
+  const nodes=Array.from(points,([id,[x,y]])=>`<g transform="translate(${x} ${y})">
+    <circle r="${labels[id]?16:8}" class="${id==='a7'||id==='a8'?'h-atom':'c-atom'}"/>
+    ${labels[id]?`<text class="${id==='a7'||id==='a8'?'h-label':'c-label'}" y="5" text-anchor="middle">${labels[id]}</text>`:''}
+    </g>`).join('');
+  return `<figure class="chair">
+    <svg viewBox="-34 0 444 252" role="img" aria-label="Cyclohexane chair with H7 axial and H8 equatorial at C1. The C1 to C2 bond is highlighted.">
+      ${edges}${nodes}
+      <text x="68" y="119" text-anchor="end">Equatorial</text>
+      <text x="133" y="218" text-anchor="end">Axial</text>
+      <path d="M193 142v56h51"/><text x="253" y="204" class="value">${distance} Å</text>
+    </svg>
+    <figcaption>C1–C2 distance from the 3D model · ${linkToSource(model.source.links[0])}</figcaption>
+  </figure>`;
 }
+
+function exampleGuide(model) {
+  return `<section class="study home-section" aria-labelledby="study-title">
+    <div>
+      <p class="eyeline">Guided example <span>·</span> Stereochemistry</p>
+      <h2 id="study-title">${esc(chair.title)}</h2>
+      <p>Why does a six-membered ring fold? Compare two hydrogens on the same carbon, then measure a bond in the chair.</p>
+      <ol>
+        <li><a href="${chair.url}">Read the guide</a> to find axial H7 and equatorial H8.</li>
+        <li><a href="${esc(workbenchURL(model,true))}">Open the labelled chair</a>, select C1 and C2 and choose <strong>Measure</strong>.</li>
+        <li>Add a note and save in <a href="/vault">My Vault</a>. Export a <code>.cvault</code> file to reopen your work in another browser.</li>
+      </ol>
+    </div>
+    ${chairFigure(model)}
+  </section>`;
+}
+
+function molecules(models) {
+  const picks=[
+    ['aspirin','Compare the ester and carboxylic acid groups.'],
+    ['benzene','Inspect the six-carbon ring in 2D and 3D.'],
+    ['dopamine','Locate the two adjacent hydroxyl groups and the amine.']
+  ];
+  return `<section class="records home-section" aria-labelledby="records-title">
+    <div class="section-head"><h2 id="records-title">Molecules to explore</h2><a href="/molecules">All molecules ${icon('arrow-right',17)}</a></div>
+    <div class="specimens">${picks.map(([id,summary])=>{
+      const model=models.get('compound:'+id);
+      return `<article>
+        <a href="${model.url}" class="specimen">
+          <span aria-hidden="true">${diagram(model.structure,model.title+' skeletal formula')}</span>
+          <h3>${esc(model.title)} ${icon('arrow-right',18)}</h3>
+        </a>
+        <div>${formula(model.formula)} <span>·</span> ${linkToSource(model.source.links[0])}</div>
+        <p>${esc(summary)}</p>
+      </article>`;
+    }).join('')}</div>
+  </section>`;
+}
+
+function directory(records) {
+  const tasks=[
+    ['book-open','<a href="/knowledge">Knowledge</a>','Find concepts, reactions and study guides. Check the sources and review status of each entry.'],
+    ['box','<a href="/workbench">Molecular Workbench</a>','View a model, measure distances and angles or label atoms. Save locally without an account.'],
+    ['folder',service('files'),'Sign in to manage research files. Access to shared material depends on its permissions.'],
+    ['library',service('docs'),'Read product guides, chemistry reference material and instructions for handling your data.']
+  ];
+  const topics=[['Reagents','reagent'],['Reactions','reaction'],['Mechanisms','mechanism'],['Materials','material'],['Methods','method'],['Spectroscopy','spectroscopy']];
+  return `<section class="directory home-section" aria-labelledby="services-title">
+    <h2 id="services-title">Products and services</h2>
+    <div class="directory-columns">
+      <div>${tasks.map(([glyph,link,copy])=>`<div class="task">${icon(glyph,23)}
+        <div><h3>${link}</h3><p>${copy}</p></div></div>`).join('')}</div>
+      <div class="other-services">
+        <h3>Account and tools</h3>
+        ${['user','lab','model','mail','notify','download','forms','zh'].map(key=>
+          `<div>${service(key)}<span>${esc(products[key].access)}</span></div>`).join('')}
+      </div>
+    </div>
+    <nav class="topic-list" aria-label="Browse knowledge by topic"><strong>Browse by topic</strong>
+      ${topics.map(([label,type])=>`<a href="/knowledge?type=${type}">${label} <span>${records.filter(r=>r.type===type).length}</span></a>`).join('')}
+    </nav>
+  </section>`;
+}
+
+function guidance() {
+  return `<section class="guidance home-section">
+    <div><h2>Working with your data</h2><p><a href="/help">Workbench guide ${icon('arrow-right',16)}</a></p></div>
+    <dl>
+      <div><dt>Public records</dt><dd>Open the sources on each record. Some entries await review. PubChem3D conformers show computed coordinates. <a href="/pages/public-data">About the catalogue</a></dd></div>
+      <div><dt>Local workspaces</dt><dd>Notes and attachments stay in this browser profile. Clearing site data can remove them. Export a backup before switching devices. ${service('docs','/manual/data-lifecycle/','Data lifecycle')}</dd></div>
+      <div><dt>File formats</dt><dd>Import V2000 MOL or SDF files up to 2 MiB. Export the structure in MOL or SDF, or keep notes and attachments together in a <code>.cvault</code> workspace. <a href="/workbench?open=file">Import file</a></dd></div>
+    </dl>
+  </section>`;
+}
+
 export function home(records,models) {
   const example=models.get('compound:caffeine');
-  const cards=['aspirin','benzene','dopamine'].map(id=>{
-    const model=models.get('compound:'+id);
-    return `<a class="molecule-tile panel" href="${model.url}">
-      ${diagram(model.structure,model.title+' skeletal formula')}
-      <span><strong>${esc(model.title)}</strong><small>${formula(model.formula)}</small></span>${icon('arrow-up-right',18)}
-    </a>`;
-  }).join('');
-  const topics=[['Reagents','reagent','flask-conical'],['Reactions','reaction','git-branch'],['Mechanisms','mechanism','network'],
-    ['Materials','material','layers'],['Methods','method','notebook-pen'],['Spectroscopy','spectroscopy','chart-no-axes-column']];
-  return page({path:'/',kind:'home',title:'Explore chemistry. Work with molecules',
-    description:'Look up a molecule, read a chemistry guide and take measurements in a local workspace. No account required.',
+  return page({path:'/',kind:'home',title:'Chemistry knowledge and molecular workbench',
+    description:'Search chemistry records, explore molecular structures in 2D and 3D, take measurements and save notes in your browser.',
     content:`<section class="intro">
       <div class="welcome">
-        <h1>Explore chemistry.<br><span>Work with molecules.</span></h1>
-        <p class="lead">Find a chemical record, explore its structure and keep your observations in a private notebook.</p>
-        ${searchBox()}
-        <div class="try"><span>Try</span> <a href="/search?q=cyclohexane">Cyclohexane</a><a href="/search?q=C8H8O">C<sub>8</sub>H<sub>8</sub>O</a><a href="/search?q=aromaticity">Aromaticity</a></div>
+        <h1>Chemistry knowledge.<br>A molecular workbench.</h1>
+        <p class="lead">Find a chemistry record, explore its structure in 2D or 3D and measure bonds. Save your notes in this browser.</p>
+        <div class="actions">
+          <a class="btn primary" href="${esc(workbenchURL(example))}">Open Workbench ${icon('arrow-right',18)}</a>
+          <a class="btn" href="/knowledge">Browse knowledge</a>
+        </div>
+        ${searchBox('/search','Search chemistry records')}
+        <div class="try"><span>Try</span><a href="/search?q=cyclohexane">Cyclohexane</a><a href="/search?q=C8H8O">C<sub>8</sub>H<sub>8</sub>O</a><a href="/search?q=aromaticity">Aromaticity</a></div>
       </div>
       ${preview(example,{home:true})}
     </section>
     <section id="recent" hidden></section>
-    <div class="home-shelves">
-      <section>
-        <div class="section-head"><h2>Featured reading</h2><a href="/knowledge">All knowledge ${icon('arrow-right',17)}</a></div>
-        <div class="reading-links panel">${readingLinks(records)}</div>
-      </section>
-      <section>
-        <div class="section-head"><h2>Explore molecules</h2><a href="/molecules">All molecules ${icon('arrow-right',17)}</a></div>
-        <div class="molecule-tiles">${cards}</div>
-      </section>
-    </div>
-    <section class="topics"><h2>Browse by topic</h2>
-      <div>${topics.map(([name,type,glyph])=>`<a href="/knowledge?type=${type}">${icon(glyph,19)} ${name}<span>${records.filter(r=>r.type===type).length}</span></a>`).join('')}</div>
-    </section>`});
+    ${exampleGuide(models.get(chair.moleculeKey))}
+    ${directory(records)}
+    ${molecules(models)}
+    ${guidance()}`});
 }

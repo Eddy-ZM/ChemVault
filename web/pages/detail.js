@@ -32,7 +32,10 @@ export function preview(model, {guide=false,home=false,mode='3d'}={}) {
         <button disabled type="button" class="icon-btn" data-action="reset" aria-label="Reset view">${icon('maximize',18)}</button>
       </div>
     </div>
-    <footer><span class="model-tip" role="status">2D connectivity</span>${linkedModel(model,guide)}</footer>
+    <footer><span class="model-tip" role="status">2D connectivity</span>${home
+      ?`<a class="text-link" href="${esc(model.url)}">View record ${icon('arrow-right',17)}</a>`
+      :linkedModel(model,guide)}</footer>
+    ${home?`<div class="model-source">${icon('box',16)} Generated conformer <span>·</span> ${linkToSource(model.source.links[0])}</div>`:''}
   </section>`;
 }
 
