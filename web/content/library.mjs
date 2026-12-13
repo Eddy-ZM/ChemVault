@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { Molecule } from 'openchemlib';
 import { parseStructure } from '../chem/parse.js';
 import { chair } from './guide.js';
 
@@ -31,6 +32,11 @@ export async function buildLibrary(migrated) {
     }
     if (Object.keys(counts).length || atoms.reduce((sum, a) => sum + a.charge, 0) !== identity.Charge) {
       throw new Error('Unexpected composition in ' + key);
+    }
+    // Formula agreement cannot distinguish isomers. Check connectivity using
+    // the two independent representations supplied by the same database.
+    if (Molecule.fromMolfile(structure.mol).getIDCode() !== Molecule.fromSmiles(SMILES).getIDCode()) {
+      throw new Error('Structure and PubChem SMILES do not match for ' + key);
     }
     const link = { label: 'NCBI PubChem · CID ' + CID, url: 'https://pubchem.ncbi.nlm.nih.gov/compound/' + CID };
     const pos = records.findIndex(r => r.key === key);

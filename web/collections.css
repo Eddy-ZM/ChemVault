@@ -79,6 +79,8 @@
 .result-description .formula{display:block;color:var(--ink);font-size:.97rem;margin:4px 0}
 .model-results .result-card{min-height:174px;padding:14px 16px;gap:12px}
 .model-results .result-card>.ico{align-self:flex-start}
+#match-list{min-height:13rem}
+#vault-content{display:flow-root;min-height:clamp(26rem,36vw,32rem)}
 .pager{justify-content:center;margin:28px 0;flex-wrap:wrap;font-size:.9rem}
 .public-query{padding:7px 20px;margin-top:36px;max-width:820px}
 .public-query summary{font-size:1rem}

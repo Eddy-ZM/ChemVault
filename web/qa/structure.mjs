@@ -8,6 +8,7 @@ import { parseStructure } from '../chem/parse.js';
 
 const baseURL = process.env.CV_PREVIEW || 'http://127.0.0.1:8788';
 const origin = new URL(baseURL).origin;
+assert(['127.0.0.1','localhost','[::1]'].includes(new URL(baseURL).hostname),'Use a loopback preview');
 const out = path.resolve('.cache/rebuild/structure');
 await fs.mkdir(out, { recursive: true });
 const marker = 'CV_LOCAL_PROBE_6709';

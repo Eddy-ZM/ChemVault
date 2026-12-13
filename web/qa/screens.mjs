@@ -5,6 +5,7 @@ import axe from 'axe-core';
 import assert from 'node:assert/strict';
 
 const baseURL=process.env.CV_PREVIEW || 'http://127.0.0.1:8788';
+assert(['127.0.0.1','localhost','[::1]'].includes(new URL(baseURL).hostname),'Use a loopback preview');
 const output=path.resolve('.cache/rebuild/screens');
 await fs.mkdir(output,{recursive:true});
 const browser=await chromium.launch();
@@ -69,4 +70,4 @@ try {
   await fs.writeFile(path.join(output,'screens.json'),JSON.stringify({results,errors},null,2));
 }
 assert.deepEqual(errors,[]);
-assert.equal(results.filter(r=>r.overflow>0 || r.issues.length || r.http!==(r.page==='missing'?404:200)).length,0);
+assert.equal(results.filter(r=>r.overflow>0 || r.clipped.length || r.issues.length || r.http!==(r.page==='missing'?404:200)).length,0);

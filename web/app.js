@@ -1,9 +1,25 @@
-import { $, errorMessage, failure, fetchData, modal, onAction } from './ui/common.js';
+import { $, errorMessage, failure, fetchData, modal, onAction, notice } from './ui/common.js';
 import { searchBox } from './pages/shell.js';
 import { resolveLegacy } from './catalog/legacy.js';
 
 const root=$('#main'), kind=document.body.dataset.page;
 const query=new URLSearchParams(location.search);
+
+// A saved workspace owns the fragment. Moving keyboard focus to its
+// content must not replace that ID or trigger workspace navigation.
+if (kind==='workbench') $('.skip').onclick=event=>{
+  event.preventDefault();
+  root.focus({preventScroll:true});
+  root.scrollIntoView({block:'start'});
+};
+
+// A partially loaded service page must never send a form as a navigation.
+if (kind==='secondary') document.addEventListener('submit',event=>{
+  if (!event.defaultPrevented && event.target.matches('main form')) {
+    event.preventDefault();
+    notice('The form is unavailable. Reload the page to retry.','error');
+  }
+});
 
 function globalSearch() {
   if (document.querySelector('dialog[open]')) return;
@@ -24,7 +40,7 @@ if (searchField) {
   }).observe(searchField);
 }
 document.addEventListener('keydown',e=>{
-  if (e.target.matches('input,textarea,select,[contenteditable]') || e.ctrlKey || e.metaKey || e.altKey || e.key!=='/') return;
+  if (e.target.matches('input,textarea,select,[contenteditable]') || !(e.ctrlKey || e.metaKey) || e.altKey || e.key!=='/') return;
   e.preventDefault();
   globalSearch();
 });
@@ -56,4 +72,10 @@ async function run() {
     await Promise.all([preview?m.previewModel(preview):null,kind==='home'?null:m.bindDetail(root)]);
   }
 }
-run().catch(err=>failure(root,'Unable to open this page',errorMessage(err)));
+run().catch(err=>{
+  if (['home','reading','molecule'].includes(kind)) {
+    notice('Interactive tools could not load. You can still read this page. Reload to retry.','error');
+  } else {
+    failure(root,'Unable to open this page',err instanceof TypeError ? 'Some resources could not load. Check your connection and retry.' : errorMessage(err));
+  }
+});

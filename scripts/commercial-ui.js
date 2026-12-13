@@ -517,7 +517,7 @@
   function featureComparisonTable() {
     const headers = ["Feature", ...commercial().plans.map((plan) => plan.name)];
     return `
-      <div class="cv-table-wrap">
+      <div class="cv-table-wrap" role="region" aria-label="Features by plan" tabindex="0">
         <table class="cv-comparison-table">
           <thead><tr>${headers.map((heading) => `<th>${esc(heading)}</th>`).join("")}</tr></thead>
           <tbody>
@@ -531,7 +531,7 @@
   function moduleAccessTable() {
     const plans = commercial().plans.map((plan) => plan.id);
     return `
-      <div class="cv-table-wrap">
+      <div class="cv-table-wrap" role="region" aria-label="Module access by plan" tabindex="0">
         <table class="cv-comparison-table">
           <thead><tr><th>Module</th>${commercial().plans.map((plan) => `<th>${esc(plan.name)}</th>`).join("")}</tr></thead>
           <tbody>

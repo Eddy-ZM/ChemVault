@@ -5,12 +5,14 @@ import { migrate } from './catalog/migrate.mjs';
 import { makeIndex } from './catalog/search.js';
 import { LEGACY_PAGES } from './catalog/legacy.js';
 import { buildLibrary } from './content/library.mjs';
+import { verifyPins } from './content/pin.mjs';
 import { knowledge, molecule } from './pages/detail.js';
 import { page, editor, missing } from './pages/shell.js';
 import { vault } from './pages/vault.js';
 import { home } from './pages/home.js';
 import { help } from './pages/help.js';
 import { browse } from './pages/browse.js';
+import { secondaryPages } from './pages/secondary.mjs';
 import { diagram } from './view/drawing.js';
 
 const icons = `arrow-up-right arrow-right arrow-left arrow-down arrow-up search upload book-open file-down folder-open save box chart-no-axes-column
@@ -30,7 +32,7 @@ function sprite() {
 
 export async function bundle(out) {
   await build({
-    entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js','web/site.css','web/editor.css'],
+    entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js','web/site.css','web/editor.css','web/secondary.css'],
     outdir:path.join(out,'v1'),outbase:'web',chunkNames:'assets/[name]-[hash]',assetNames:'assets/[name]-[hash]',
     format:'esm',target:['es2022'],bundle:true,splitting:true,minify:true,legalComments:'eof',
     external:['/assets/*'],
@@ -45,6 +47,7 @@ export async function buildProduct(out) {
   const source=JSON.parse(fs.readFileSync('data/public-record-index.json','utf8'));
   const migrated=migrate(source.records);
   const {records,models}=await buildLibrary(migrated.records);
+  verifyPins(models);
   const index=makeIndex(records);
   await bundle(out);
   const made=new Set(), dirs=new Set();
@@ -75,7 +78,15 @@ export async function buildProduct(out) {
   write('workbench.html',editor());
   write('vault.html',vault());
   write('404.html',missing());
-  write('archive/research.html',fs.readFileSync('pages/research.html','utf8').replace(/href="([a-z-]+\.html)/g,'href="/pages/$1'));
+  for (const [name,html] of secondaryPages(source.records.length)) write(name,html);
+  // Keep the standalone legal documents intact, pointing to the final Pages URL.
+  for (const name of ['privacy','terms']) {
+    const file='pages/'+name+'.html';
+    write(file,fs.readFileSync(file,'utf8').replace(
+      `rel="canonical" href="https://chemvault.science/${name}"`,
+      `rel="canonical" href="https://chemvault.science/pages/${name}"`)
+      .replace('<footer>',name==='privacy'?'<footer><nav aria-label="More information"><a href="/">ChemVault home</a> · <a href="/pages/terms">Terms</a></nav>':'<footer>'));
+  }
   for (const slug of LEGACY_PAGES) {
     write('pages/'+slug+'.html',page({path:'/pages/'+slug,kind:'legacy',noindex:true,
       title:'Opening your record',description:'Find the updated location for this chemistry record.',

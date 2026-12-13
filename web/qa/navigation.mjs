@@ -7,6 +7,7 @@ import { chromium, firefox, webkit } from 'playwright';
 
 const baseURL=process.env.CV_PREVIEW || 'http://127.0.0.1:8788';
 const origin=new URL(baseURL).origin;
+assert(['127.0.0.1','localhost','[::1]'].includes(new URL(baseURL).hostname),'Use a loopback preview');
 const target=path.resolve('.cache/rebuild/navigation');
 await fs.mkdir(target,{recursive:true});
 const engines={chromium,firefox,webkit};

@@ -5,6 +5,7 @@ export function help() {
   return page({path:'/help',kind:'help',title:'Using ChemVault',description:'How to read a guide, work with a structure, save and back up a local workspace.',
     content:`<article><h1>Using ChemVault</h1>
       <p class="lead">Start in your browser. You do not need an account.</p>
+      <p>Choose Search in the header or press Ctrl + / (⌘ + / on Mac) outside a text field. Press Escape to close a dialog.</p>
       <section><h2>Explore a structure</h2>
         <ol><li>Open <a href="/knowledge/cyclohexane-chair">The cyclohexane chair</a>. Choose <strong>Open in Workbench</strong> to load the illustrated conformer with its two example annotations.</li>
         <li>Drag to rotate, or focus the structure and use the arrow keys. Use + and − to zoom. Reset view returns to the original angle.</li>
