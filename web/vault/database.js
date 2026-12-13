@@ -1,0 +1,171 @@
+import { check, checkWorkspace, limits, VaultError } from './schema.js';
+
+export const DATABASE = 'chemvault-local';
+const version = 2;
+export const stores = ['workspaces', 'favorites', 'legacy'];
+
+function summary(row) {
+  const { id, title, updatedAt, deletedAt, revision, source, structure } = row;
+  return { id, title, updatedAt, deletedAt, revision, method: source.method,
+    recordKey: source.recordKey, atomCount: structure.atoms.length };
+}
+
+function readableError(error) {
+  if (error instanceof VaultError || error?.name === 'AbortError' && error?.message === 'Import cancelled.') return error;
+  const messages = {
+    VersionError: 'This vault needs a newer version of ChemVault. Its data has not been changed.',
+    QuotaExceededError: 'Browser storage is full. Export your work now, then free space and retry.',
+    SecurityError: 'Browser storage is blocked. Export your work now or allow storage for this site.'
+  };
+  return new VaultError(messages[error?.name] || 'Browser storage is unavailable. Export your current work and retry.');
+}
+
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = globalThis.indexedDB.open(DATABASE, version);
+    let blocked = false;
+    request.onblocked = () => {
+      blocked = true;
+      reject(new VaultError('Close other ChemVault tabs, then retry. Your previous vault is unchanged.'));
+    };
+    request.onupgradeneeded = event => {
+      if (blocked) return request.transaction.abort();
+      const db = request.result;
+      if (event.oldVersion === 0) {
+        db.createObjectStore('workspaces', { keyPath: 'id' });
+        db.createObjectStore('favorites', { keyPath: 'key' });
+        db.createObjectStore('legacy', { keyPath: 'id' });
+        db.createObjectStore('budget').add({ bytes: 0, workspaces: 0, favorites: 0, legacy: 0 }, 'usage');
+      }
+      if (event.oldVersion < 2) {
+        // The home page and vault need only a few fields per row. This
+        // derived index is built and updated atomically with the originals.
+        const summaries = db.createObjectStore('summaries', { keyPath: 'id' });
+        if (event.oldVersion === 0) return;
+        const rows = request.transaction.objectStore('workspaces').openCursor();
+        rows.onsuccess = () => {
+          const cursor = rows.result;
+          if (!cursor) return;
+          try {
+            const row = cursor.value;
+            checkWorkspace(row);
+            summaries.add(summary(row));
+            cursor.continue();
+          } catch {
+            request.transaction.abort();
+          }
+        };
+      }
+    };
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      if (blocked) return db.close();
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
+  });
+}
+
+export function cancelled() {
+  return new DOMException('Import cancelled.', 'AbortError');
+}
+
+// All reads are queued immediately. The last success handler synchronously
+// schedules every write before the browser can auto-commit the transaction.
+// No parsing, promises or network work is allowed in apply().
+async function transaction(names, write, reads, apply, signal) {
+  let db;
+  try {
+    db = await openDatabase();
+    if (signal?.aborted) throw cancelled();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(names, write ? 'readwrite' : 'readonly');
+      const tables = Object.fromEntries(names.map(name => [name, tx.objectStore(name)]));
+      let result;
+      let failure;
+      function abort(error) {
+        try {
+          tx.abort();
+          failure = error;
+        } catch {
+          // Once committed, only oncomplete may announce the result.
+        }
+      }
+      const cancel = () => abort(cancelled());
+      signal?.addEventListener('abort', cancel, { once: true });
+      tx.onerror = event => { failure ??= event.target.error; };
+      tx.onabort = () => {
+        signal?.removeEventListener('abort', cancel);
+        reject(failure || tx.error);
+      };
+      tx.oncomplete = () => {
+        signal?.removeEventListener('abort', cancel);
+        resolve(result);
+      };
+      try {
+        const requests = reads(tables);
+        let pending = requests.length;
+        for (const request of requests) {
+          request.onsuccess = () => {
+            if (--pending) return;
+            try {
+              result = apply(tables, ...requests.map(item => item.result));
+            } catch (error) {
+              abort(error);
+            }
+          };
+        }
+      } catch (error) {
+        abort(error);
+      }
+    });
+  } catch (error) {
+    throw readableError(error);
+  } finally {
+    db?.close();
+  }
+}
+
+export function getRow(name, id) {
+  return transaction([name], false, t => [t[name].get(id)], (_, row) => row);
+}
+
+export function getRows(names) {
+  return transaction(names, false, t => names.map(name => t[name].getAll()),
+    (_, ...sets) => Object.fromEntries(names.map((name, i) => [name, sets[i]])));
+}
+
+// Reserve room for the envelope and separators. Count bytes of each stored
+// row in the same transaction so every successful write remains exportable.
+function cost(row) {
+  return row === undefined ? 0 : new TextEncoder().encode(JSON.stringify(row)).byteLength + 1;
+}
+
+export function update(names, reads, apply, signal) {
+  const tablesNeeded = [...names, 'budget'];
+  if (names.includes('workspaces')) tablesNeeded.push('summaries');
+  return transaction(tablesNeeded, true,
+    tables => [tables.budget.get('usage'), ...reads(tables)],
+    (tables, usage, ...results) => {
+      check(usage && Number.isSafeInteger(usage.bytes), 'Storage information is damaged. Back up the vault before retrying.');
+      const previous = usage.bytes;
+      function write(name, value, oldValue) {
+        usage.bytes += cost(value) - cost(oldValue);
+        usage[name] += Number(value !== undefined) - Number(oldValue !== undefined);
+        check(usage[name] <= limits[name], 'This vault has reached its record limit. Export your work before continuing.');
+        if (value === undefined) tables[name].delete(oldValue[tables[name].keyPath]);
+        else if (oldValue === undefined) tables[name].add(value);
+        else tables[name].put(value);
+        if (name === 'workspaces') {
+          if (value === undefined) tables.summaries.delete(oldValue.id);
+          else tables.summaries.put(summary(value));
+        }
+      }
+      const result = apply(write, ...results);
+      check(usage.bytes <= limits.backup - 512 || usage.bytes < previous,
+        'This change would exceed the 64 MiB vault limit. Export this workspace or remove attachments and retry.');
+      tables.budget.put(usage, 'usage');
+      return result;
+    }, signal);
+}
