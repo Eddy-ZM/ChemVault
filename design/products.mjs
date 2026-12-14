@@ -1,5 +1,5 @@
 // The destination is public navigation only. Authentication keeps its own return URL validation.
-export const version='2.1.0';
+export const version='2.2.0';
 const records = [
   ['main','ChemVault','主站','chemvault.science',8790,'chemvault-website','Public knowledge and a local workbench'],
   ['docs','Docs','文档','docs.chemvault.science',8791,'faq-troubleshooting','Public guides and reference material'],

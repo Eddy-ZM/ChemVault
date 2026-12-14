@@ -89,7 +89,7 @@ export async function emitDesign(directory, check = false, files = null) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [mode,...keys] = process.argv.slice(2);
   if (mode === '--pin' && !keys.length) {
-    const inputs=['design.css','shell.css','mark.svg','suite.js','products.mjs','sync.mjs',
+    const inputs=['design.css','shell.css','mark.svg','suite.js','products.mjs','language.mjs','sync.mjs',
       '../assets/fonts/inter-400-v1.woff2','../assets/fonts/inter-600-v1.woff2','../assets/fonts/LICENSE-Inter.txt','../package-lock.json'];
     const git = (...args)=>execFileSync('git',[...args,'--',...inputs],{cwd:source,encoding:'utf8'}).trim();
     if (git('status','--porcelain')) throw new Error('Commit design sources before pinning a release.');

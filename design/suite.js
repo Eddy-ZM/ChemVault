@@ -1,4 +1,5 @@
 import { molecularTools, products, sections, version } from './products.mjs';
+import { languageTarget } from './language.mjs';
 
 const script = new URL(document.currentScript.src);
 const assets = new URL('.', script);
@@ -13,8 +14,9 @@ function productURL(key, path = '/') {
   if (local) {
     base.protocol = location.protocol;
     base.hostname = location.hostname;
-    // Keep a second, isolated preview of the same suite on 8890–8900.
-    const offset = Number(location.port) >= 8890 && Number(location.port) <= 8900 ? 100 : 0;
+    // Keep preview cohorts on their own ports so their storage stays isolated.
+    const port = Number(location.port);
+    const offset = [100,200].find(n=>port>=8790+n && port<=8800+n) || 0;
     base.port = String(products[key].port + offset);
     if (document.querySelector('cv-products')?.getAttribute('site') === key) base.port = location.port;
   }
@@ -84,7 +86,7 @@ class SuiteElement extends HTMLElement {
   }
 }
 
-function languages(zh) {
+function languages(zh,site) {
   const toggle = action('English / 中文 · ' + (zh ? '语言入口' : 'Language options'),'language-toggle');
   toggle.append(element('span','English / 中文'));
   toggle.setAttribute('aria-expanded','false');
@@ -92,18 +94,52 @@ function languages(zh) {
   links.id = 'languages';
   toggle.setAttribute('aria-controls',links.id);
   links.hidden = true;
-  links.append(element('p',zh
-    ? '当前界面为中文。以下链接前往各站首页，未翻译的页面保留原文。'
-    : 'This interface is in English. These links open separate home pages. Untranslated pages keep their original language.'));
+  const route = languageTarget(site,new URL(location.href),document.body.dataset.key);
+  const copy = {
+    record: ['View the same record on the Chinese site. Details and language may differ.',
+      '两站使用相同的公开条目编号。部分正文、示例和来源可能不同。'],
+    page: ['Continue on the corresponding Chinese page. Some material may stay in English.',
+      '转到英文站的对应页面。部分内容可能不同。'],
+    guide: ['The Chinese manual covers this exercise. Your browser workspace stays here.',
+      '中文手册提供此练习的步骤。当前工作区保留在此浏览器。'],
+    search: route?.omitted ?
+      ['Open the other catalogue without sharing this query.','只切换检索入口，不传递这次的检索词。'] :
+      ['Search the other catalogue. Additional filters stay here.','在英文站继续检索。其他筛选条件保留在本站。'],
+    other: ['This page has no paired translation. Open a home page or the Chinese manual.',
+      '当前页没有对应译文。可前往各站首页或查看中文手册。'],
+    home: ['Choose a site or read the manual. Local files and saved work stay on this site.',
+      '选择站点或查看手册。浏览器内的文件和已保存内容不会随语言切换。']
+  };
+  const summary = element('p',copy[route?.kind ?? (location.pathname==='/'?'home':'other')][zh?1:0]);
+  summary.id = 'language-description';
+  links.append(summary);
+  if (route) {
+    const labels = {
+      record: ['中文站 · 同一条目','Open this record in English'],
+      page: ['查看对应中文页面','Open this page in English'],
+      guide: ['中文手册 · 环己烷练习','中文手册 · 环己烷练习'],
+      search: route.query ? ['中文站检索「'+route.query+'」','Search for “'+route.query+'” in English'] :
+        ['在中文站检索','Open English search']
+    };
+    const next = element('a',labels[route.kind][zh?1:0]);
+    next.className = 'language-destination';
+    next.lang = next.hreflang = route.site==='main'?'en':'zh-CN';
+    next.href = productURL(route.site,route.path);
+    next.rel = 'noreferrer';
+    next.setAttribute('aria-describedby',summary.id);
+    links.append(next);
+  }
   for (const [key,lang,label] of [['main','en','English home'],['zh','zh-CN','中文首页'],['docs','zh-CN','中文文档']]) {
     const link = element('a',label);
     link.lang = link.hreflang = lang;
     link.href = productURL(key);
+    link.rel = 'noreferrer';
     links.append(link);
   }
   toggle.addEventListener('click',()=>{
     links.hidden = !links.hidden;
     toggle.setAttribute('aria-expanded',String(!links.hidden));
+    if (!links.hidden) links.querySelector('a')?.focus({preventScroll:true});
     links.parentElement.scrollTop = 0;
   });
   return {toggle,links};
@@ -154,7 +190,7 @@ class Products extends SuiteElement {
       const close = action(zh ? '关闭' : 'Close', 'tool');
       close.append(icon('close'));
       close.autofocus = true;
-      const {toggle,links} = languages(zh);
+      const {toggle,links} = languages(zh,site);
       header.append(heading,toggle,close);
       const nav = element('nav');
       nav.setAttribute('aria-label',title);
