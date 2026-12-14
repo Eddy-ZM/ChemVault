@@ -1,3 +1,4 @@
+import { workerURL } from '../worker-url.js';
 // Standalone cross-engine contract check. No generated assets, uploads or DB.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -26,9 +27,11 @@ const { outputFiles } = await build({
 const assets = new Map(outputFiles.map(file => ['/v1/chem/' + basename(file.path), file.contents]));
 const server = createServer((req, res) => {
   res.setHeader('Content-Security-Policy', csp);
-  if (assets.has(req.url)) {
+  const kind = ['chem', 'vault'].find(name => req.url === workerURL(name));
+  const key = kind ? '/v1/' + kind + '/worker.js' : req.url;
+  if (assets.has(key)) {
     res.setHeader('Content-Type', 'text/javascript');
-    res.end(assets.get(req.url));
+    res.end(assets.get(key));
   } else if (req.url === '/') {
     res.setHeader('Content-Type', 'text/html');
     res.end('<!doctype html><html lang="en"><title>Structure reader test</title><body></body></html>');

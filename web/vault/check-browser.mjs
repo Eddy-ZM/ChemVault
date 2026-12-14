@@ -1,3 +1,4 @@
+import { workerURL } from '../worker-url.js';
 // Isolated real IndexedDB + module worker contract check, independent of the UI.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,13 +17,15 @@ const csp = readFileSync('_headers', 'utf8').match(/^\s*Content-Security-Policy:
 assert.ok(csp);
 const server = createServer((req, res) => {
   res.setHeader('Content-Security-Policy', csp);
+  const kind = ['chem', 'vault'].find(name => req.url === workerURL(name));
+  const key = kind ? '/v1/' + kind + '/worker.js' : req.url;
   if (req.url === '/') {
     res.setHeader('Content-Type', 'text/html;charset=utf-8');
     return res.end('<!doctype html><html lang="en"><title>Local vault test</title></html>');
   }
-  if (!assets.has(req.url)) return res.writeHead(404).end();
+  if (!assets.has(key)) return res.writeHead(404).end();
   res.setHeader('Content-Type', 'text/javascript');
-  res.end(assets.get(req.url));
+  res.end(assets.get(key));
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
