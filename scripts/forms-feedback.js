@@ -10,29 +10,96 @@
     const status = form.querySelector("[data-feedback-status]");
     const sourceInput = form.querySelector("[name='source_url']");
     const typeInput = form.querySelector("[name='type']");
-    const initialType = new URLSearchParams(window.location.search).get("type");
+    const heading = document.querySelector("[data-feedback-heading]");
+    const intro = document.querySelector("[data-feedback-intro]");
+    const note = document.getElementById("feedback-source-note");
+    const defaultNote = note.textContent;
+    const params = new URLSearchParams(window.location.search);
+    const single = (key) => params.getAll(key).length === 1 ? params.get(key) : null;
+    const initialType = single("type");
+    const initialOption = [...typeInput.options].find((entry) => entry.value === initialType);
+    if (initialOption) initialOption.defaultSelected = initialOption.selected = true;
 
-    if (sourceInput && !sourceInput.value) sourceInput.value = window.location.href;
-    if (initialType && typeInput) {
-      const option = [...typeInput.options].find((entry) => entry.value === initialType);
-      if (option) typeInput.value = initialType;
+    // Context hints only. Never accept a return URL or a source URL from the query.
+    const fromLogin = initialType === "account" && single("source") === "user-login";
+    const loginPage = "https://user.chemvault.science/login";
+    const products = new Map([
+      ["files", "Files"], ["docs", "Docs"], ["main", "ChemVault"],
+      ["model", "Molecule Studio"], ["lab", "Lab"], ["notify", "Notifications"]
+    ]);
+    const product = fromLogin && products.has(single("product")) ? single("product") : "";
+    let sourceEdited = false;
+    // Keep one key for an unchanged draft if a response is lost after storage.
+    let requestKey = "";
+    form.addEventListener("input", () => { requestKey = ""; });
+
+    function updateContext() {
+      const account = typeInput.value === "account";
+      const signIn = account && fromLogin;
+      if (!sourceEdited) sourceInput.value = signIn ? loginPage : "";
+      heading.textContent = signIn ? "Sign-in help" + (product ? " for " + products.get(product) : "")
+        : account ? "Account support" : "Feedback and support";
+      document.title = heading.textContent + " · ChemVault";
+      intro.textContent = signIn
+        ? "Ask the ChemVault team for help. This form cannot reset your password."
+        : "Report a problem or ask the ChemVault team a question.";
+      note.textContent = signIn && !sourceEdited
+        ? "Clear this field to omit the sign-in page" + (product ? " and product" : "") + " from the request."
+        : defaultNote;
     }
+
+    sourceInput.addEventListener("input", () => {
+      sourceEdited = true;
+      sourceInput.setCustomValidity("");
+      note.textContent = defaultNote;
+    });
+    typeInput.addEventListener("change", updateContext);
+    updateContext();
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      if (submitButton.disabled) return;
+      const source = publicPage(sourceInput.value);
+      if (source === null) {
+        sourceInput.setCustomValidity("Enter a public http or https address without credentials, or clear this field.");
+        sourceInput.reportValidity();
+        return;
+      }
+      sourceInput.value = source;
       const payload = formPayload(form);
-      setSubmitState(status, submitButton, "submitting", "Submitting...");
+      if (!sourceEdited && typeInput.value === "account" && source === loginPage && product) {
+        payload.metadata.requested_product = product;
+      }
+      setSubmitState(status, submitButton, "submitting", "Sending your request…");
 
-      const result = await postJSON("/api/forms/submit", payload);
-      if (result.ok) {
+      requestKey ||= crypto.randomUUID();
+      const sentKey = requestKey;
+      const result = await postJSON("/api/forms/submit", payload, sentKey);
+      if (result.ok && result.payload.stored === true) {
         renderSubmitSuccess(status, submitButton, result.payload);
-        form.reset();
-        if (sourceInput) sourceInput.value = window.location.href;
+        if (requestKey === sentKey) {
+          requestKey = "";
+          form.reset();
+          updateContext();
+        }
         return;
       }
 
       renderSubmitFailure(status, submitButton, result);
     });
+  }
+
+  function publicPage(value) {
+    if (!value.trim()) return "";
+    try {
+      const url = new URL(value);
+      if (!/^https?:\/\//i.test(value.trim()) || !["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
+      if (["chemvault.science", window.location.host].includes(url.host) &&
+        /^\/(?:pages\/)?feedback(?:\.html)?\/?$/i.test(url.pathname)) return "";
+      return url.origin + url.pathname;
+    } catch {
+      return null;
+    }
   }
 
   function initTicketLookup(form) {
@@ -65,9 +132,9 @@
       email: String(data.get("email") || "").trim(),
       subject: String(data.get("subject") || "").trim(),
       message: String(data.get("message") || "").trim(),
-      source_url: String(data.get("source_url") || window.location.href).trim(),
+      source_url: String(data.get("source_url") || "").trim(),
       metadata: {
-        page_title: document.title,
+        page_title: "Feedback · ChemVault",
         user_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || ""
       }
     };
@@ -82,8 +149,8 @@
     }
 
     const result = await postJSON(`/api/forms/lookup?ticket=${encodeURIComponent(normalized)}`);
-    if (!result.ok) {
-      const message = result.payload?.error || result.payload?.message || "Ticket not found.";
+    if (!result.ok || !result.payload?.submission) {
+      const message = result.payload?.error || "Check the ticket number and your connection, then try again.";
       setLookupState(status, button, "error", message);
       return;
     }
@@ -92,11 +159,12 @@
     setLookupState(status, button, "success", `Feedback ticket ${result.payload.ticket || normalized} loaded.`);
   }
 
-  async function postJSON(url, payload) {
+  async function postJSON(url, payload, requestKey) {
     try {
       const response = await fetch(url, {
         method: payload ? "POST" : "GET",
-        headers: payload ? { "content-type": "application/json" } : {},
+        referrerPolicy: "no-referrer",
+        headers: payload ? { "content-type": "application/json", "Idempotency-Key": requestKey } : {},
         body: payload ? JSON.stringify(payload) : undefined
       });
       let body = {};
@@ -105,7 +173,7 @@
       } catch {
         body = {};
       }
-      return { ok: response.ok && body.ok !== false && body.submitted !== false, status: response.status, payload: body };
+      return { ok: response.ok && body?.ok === true && body.submitted !== false, status: response.status, payload: body };
     } catch {
       return { ok: false, network: true, status: 0, payload: {} };
     }
@@ -116,19 +184,19 @@
     if (tracking) {
       const href = `/pages/feedback?ticket=${encodeURIComponent(tracking)}#ticket-lookup`;
       status.dataset.state = "success";
-      status.innerHTML = `Submission saved. Track your request with ticket <a href="${href}">${escapeHTML(tracking)}</a>.`;
+      status.innerHTML = `Request saved. Use ticket <a href="${href}">${escapeHTML(tracking)}</a> to check replies. Keep this number private.`;
     } else {
       status.dataset.state = "success";
-      status.textContent = "Submission saved.";
+      status.textContent = "Request saved.";
     }
-    setButton(button, false, "Submitted");
+    setButton(button, false, "Send request");
   }
 
   function renderSubmitFailure(status, button, result) {
-    const message = result.payload?.error || result.payload?.message || "Submission failed. Please try again later.";
+    const message = result.payload?.error || "We couldn’t confirm receipt. Check your connection before trying again.";
     status.dataset.state = "error";
-    status.textContent = `${message} No GitHub Issue will be created.`;
-    setButton(button, false, "Submit");
+    status.textContent = `${message} Your entries are still here.`;
+    setButton(button, false, "Send request");
   }
 
   function renderTicketResult(payload, resultPanel) {
@@ -211,7 +279,7 @@
   function setSubmitState(status, button, state, message) {
     status.dataset.state = state === "success" ? "success" : state === "failed" || state === "error" ? "error" : "";
     status.textContent = message;
-    setButton(button, state === "submitting", state === "submitting" ? "Submitting..." : state === "success" ? "Submitted" : "Submit");
+    setButton(button, state === "submitting", state === "submitting" ? "Sending…" : "Send request");
   }
 
   function setLookupState(status, button, state, message) {

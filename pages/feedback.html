@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="../assets/forms-admin.css?v=20260702a" />
   <script src="../scripts/motion.js?v=20260705a" defer></script>
   <script src="../scripts/site-shell.js?v=20260716a" defer></script>
-  <script src="../scripts/forms-feedback.js?v=20260703c" defer></script>
+  <script src="../scripts/forms-feedback.js?v=20261214a" defer></script>
 </head>
 <body class="page-shell forms-page" data-boot-label="Forms">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,118 +38,81 @@
   </header>
 
   <main id="main">
-    <section class="forms-hero">
-      <div class="container forms-hero__grid">
-        <div>
-          <span class="section-kicker">Forms / Feedback</span>
-          <h1>Send feedback to ChemVault.</h1>
-          <p>Use this intake point for product feedback, bugs, feature requests, account questions, privacy requests and security reports. Submissions are stored in the ChemVault Forms admin system.</p>
-        </div>
-        <aside class="forms-hero__side" aria-label="Feedback routing">
-          <div><span>Notify</span><strong>forms@chemvault.science</strong></div>
-          <div><span>Tracking</span><strong>Every saved submission returns a feedback ticket.</strong></div>
-          <div><span>Private</span><strong>Submissions are not redirected to GitHub Issues.</strong></div>
-        </aside>
-      </div>
-    </section>
-
-    <section class="forms-section">
-      <div class="container forms-layout">
-        <div class="forms-detail-content">
-          <section class="forms-panel" aria-labelledby="feedback-form-title">
-            <div class="forms-panel__header">
-              <div>
-                <h2 id="feedback-form-title">Submit a form</h2>
-                <p data-feedback-helper>Enter a reply email so ChemVault admins can respond directly.</p>
-              </div>
+    <header>
+      <span class="section-kicker">ChemVault support</span>
+      <h1 data-feedback-heading>Feedback and support</h1>
+      <p><span data-feedback-intro>Report a problem or ask the ChemVault team a question.</span> Already sent a request? <a href="#ticket-lookup">Look up your ticket</a>.</p>
+    </header>
+    <div class="two-column">
+      <section aria-labelledby="feedback-form-title">
+        <h2 id="feedback-form-title">New request</h2>
+        <p data-feedback-helper>Use an email you can access. Never send passwords, codes or sign-in links.</p>
+        <form class="forms-form" data-feedback-form>
+          <div class="forms-grid">
+            <div class="forms-field">
+              <label for="feedbackType">Type</label>
+              <select id="feedbackType" name="type" required>
+                <option value="feedback">General feedback</option>
+                <option value="bug">Bug report</option>
+                <option value="feature">Feature request</option>
+                <option value="question">Question</option>
+                <option value="security">Security report</option>
+                <option value="privacy">Privacy request</option>
+                <option value="account">Account request</option>
+                <option value="billing">Billing</option>
+                <option value="beta">Beta / TestFlight</option>
+                <option value="enterprise">Enterprise / Lab</option>
+                <option value="other">Other</option>
+              </select>
             </div>
-            <form class="forms-form" data-feedback-form>
-              <div class="forms-grid">
-                <div class="forms-field">
-                  <label for="feedbackType">Type</label>
-                  <select id="feedbackType" name="type" required>
-                    <option value="feedback">General feedback</option>
-                    <option value="bug">Bug report</option>
-                    <option value="feature">Feature request</option>
-                    <option value="question">Question</option>
-                    <option value="security">Security report</option>
-                    <option value="privacy">Privacy request</option>
-                    <option value="account">Account request</option>
-                    <option value="billing">Billing</option>
-                    <option value="beta">Beta / TestFlight</option>
-                    <option value="enterprise">Enterprise / Lab</option>
-                    <option value="other">Other</option>
-                  </select>
-                </div>
-                <div class="forms-field">
-                  <label for="feedbackEmail">Email for reply</label>
-                  <input id="feedbackEmail" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com" />
-                </div>
-                <div class="forms-field">
-                  <label for="feedbackName">Name</label>
-                  <input id="feedbackName" name="name" type="text" autocomplete="name" maxlength="120" placeholder="Optional" />
-                </div>
-                <div class="forms-field">
-                  <label for="feedbackSource">Source page</label>
-                  <input id="feedbackSource" name="source_url" type="url" maxlength="500" />
-                </div>
-                <div class="forms-field forms-field--wide">
-                  <label for="feedbackSubject">Subject</label>
-                  <input id="feedbackSubject" name="subject" type="text" required maxlength="180" placeholder="Short summary" />
-                </div>
-                <div class="forms-field forms-field--wide">
-                  <label for="feedbackMessage">Message</label>
-                  <textarea id="feedbackMessage" name="message" required maxlength="8000" placeholder="Include enough detail for the ChemVault team to review."></textarea>
-                </div>
-              </div>
-              <div class="forms-actions">
-                <button class="forms-button" type="submit" data-feedback-submit>Submit</button>
-                <a class="forms-button forms-button--ghost" href="/security">Security policy</a>
-              </div>
-              <p class="forms-status" data-feedback-status aria-live="polite"></p>
-            </form>
-          </section>
-
-          <section id="ticket-lookup" class="forms-panel" aria-labelledby="ticket-lookup-title">
-            <div class="forms-panel__header">
-              <div>
-                <h2 id="ticket-lookup-title">Look up a feedback ticket</h2>
-                <p>Enter the CVF ticket number shown after submission to view your submitted information and ChemVault replies.</p>
-              </div>
+            <div class="forms-field">
+              <label for="feedbackEmail">Email for reply</label>
+              <input id="feedbackEmail" name="email" type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com" />
             </div>
-            <form class="forms-form" data-ticket-lookup-form>
-              <div class="forms-grid">
-                <div class="forms-field forms-field--wide">
-                  <label for="ticketLookup">Feedback ticket</label>
-                  <input id="ticketLookup" name="ticket" type="text" required autocomplete="off" placeholder="CVF-20260703-XXXXXXXXXXXXXXX" />
-                </div>
-              </div>
-              <div class="forms-actions">
-                <button class="forms-button" type="submit" data-ticket-lookup-submit>Look up ticket</button>
-              </div>
-              <p class="forms-status" data-ticket-status aria-live="polite"></p>
-            </form>
-          </section>
-
-          <div class="forms-detail-content" data-ticket-result hidden></div>
-        </div>
-
-        <aside class="forms-panel">
-          <div class="forms-panel__header">
-            <div>
-              <h3>Routing</h3>
-              <p>Security and privacy items are handled in private admin workflows.</p>
+            <div class="forms-field">
+              <label for="feedbackName">Name (optional)</label>
+              <input id="feedbackName" name="name" type="text" autocomplete="name" maxlength="120" />
+            </div>
+            <div class="forms-field">
+              <label for="feedbackSubject">Subject</label>
+              <input id="feedbackSubject" name="subject" type="text" required minlength="3" maxlength="180" />
+            </div>
+            <div class="forms-field">
+              <label for="feedbackMessage">Message</label>
+              <textarea id="feedbackMessage" name="message" required minlength="5" maxlength="8000" placeholder="What were you trying to do? What happened?"></textarea>
+            </div>
+            <div class="forms-field">
+              <label for="feedbackSource">Source page (optional)</label>
+              <input id="feedbackSource" name="source_url" type="url" maxlength="500" autocomplete="off" aria-describedby="feedback-source-note" />
+              <small id="feedback-source-note">Include a public page only. Query parameters and fragments are removed.</small>
             </div>
           </div>
-          <ul class="forms-note-list">
-            <li>Feedback is saved to the private Forms database before any notification is attempted.</li>
-            <li>Submission email notifications go to forms@chemvault.science when Resend is configured.</li>
-            <li>Every saved submission returns a CVF ticket that can be used to view the submitted content and saved replies.</li>
-            <li>No feedback path creates public GitHub Issues.</li>
-          </ul>
-        </aside>
-      </div>
-    </section>
+          <div class="forms-actions cv-form-actions">
+            <button class="btn primary" type="submit" data-feedback-submit>Send request</button>
+            <a href="/security">Security policy</a>
+          </div>
+          <p class="forms-status" data-feedback-status role="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <aside class="forms-detail-content" aria-labelledby="ticket-lookup-title">
+        <section id="ticket-lookup" class="forms-panel" tabindex="-1">
+          <h2 id="ticket-lookup-title">Check a ticket</h2>
+          <p>Keep the number shown after you send a request. Anyone with it can read the request and replies.</p>
+          <form class="forms-form" data-ticket-lookup-form>
+            <div class="forms-field">
+              <label for="ticketLookup">Ticket number</label>
+              <input id="ticketLookup" name="ticket" type="text" required autocomplete="off" placeholder="CVF-…" />
+            </div>
+            <div class="forms-actions cv-form-actions">
+              <button class="forms-button" type="submit" data-ticket-lookup-submit>Look up ticket</button>
+            </div>
+            <p class="forms-status" data-ticket-status role="status" aria-live="polite"></p>
+          </form>
+        </section>
+        <div class="forms-detail-content" data-ticket-result hidden></div>
+      </aside>
+    </div>
   </main>
   <script src="/scripts/visual-effects.js?v=20260705a" defer></script>
 </body>

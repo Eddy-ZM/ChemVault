@@ -52,7 +52,7 @@ function footer(isHome) {
 }
 
 export function page({path,title,description,content,kind,noindex=false,key='',script='/v1/app.js',scripts=[]}) {
-  const privatePage=kind==='workbench'||kind==='vault';
+  const privatePage=kind==='workbench'||kind==='vault'||path==='/pages/feedback';
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
