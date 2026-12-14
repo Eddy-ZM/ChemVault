@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { emitDesign } from '../design/sync.mjs';
@@ -51,6 +52,18 @@ export async function buildProduct(out) {
   verifyPins(models);
   const index=makeIndex(records);
   await Promise.all([bundle(out),emitDesign(path.join(out,'cv'))]);
+  // The CDN caches even unversioned entry points. Use the actual output bytes
+  // for each script/style and one shared digest for the shell and its preload.
+  const design=JSON.parse(fs.readFileSync(path.join(out,'cv/version.json'),'utf8'));
+  const digests=new Map();
+  function versioned(_,attr,file) {
+    if (!digests.has(file)) {
+      const hash=file.startsWith('cv/')?design.sha256:
+        createHash('sha256').update(fs.readFileSync(path.join(out,file))).digest('hex');
+      digests.set(file,hash.slice(0,12));
+    }
+    return `${attr}="/${file}?v=${digests.get(file)}"`;
+  }
   const made=new Set(), dirs=new Set();
   function write(name,data) {
     const destination=path.resolve(out,name);
@@ -58,6 +71,9 @@ export async function buildProduct(out) {
     made.add(destination.toLowerCase());
     const dir=path.dirname(destination);
     if (!dirs.has(dir)) { fs.mkdirSync(dir,{recursive:true}); dirs.add(dir); }
+    if (name.endsWith('.html')) {
+      data=data.replace(/\b(src|href)="\/((?:cv|v1|scripts)\/[\w-]+\.(?:js|css))"/g,versioned);
+    }
     fs.writeFileSync(destination,data);
   }
   for (const [key,model] of models) {

@@ -1,5 +1,5 @@
 import { $, dismissNotice, errorMessage, failure, fetchData, modal, onAction, notice } from './ui/common.js';
-import { searchBox } from './pages/shell.js';
+import { searchBox, service } from './pages/shell.js';
 import { resolveLegacy } from './catalog/legacy.js';
 
 const root=$('#main'), kind=document.body.dataset.page;
@@ -21,15 +21,31 @@ if (kind==='secondary') document.addEventListener('submit',event=>{
   }
 });
 
-function globalSearch() {
-  if (document.querySelector('dialog[open]')) return;
-  const el=modal('Search ChemVault',searchBox()+'<p>Search public knowledge and molecules. Your private work stays in My Vault.</p>');
+const trigger=$('.nav-search');
+const apple=/Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform);
+const hint=(apple?'Cmd':'Ctrl')+' K';
+$('kbd',trigger).textContent=hint;
+trigger.setAttribute('aria-label','Search '+hint+' · Knowledge and molecules');
+trigger.title='Search knowledge and molecules ('+hint+')';
+
+function globalSearch(target) {
+  const el=modal('Search knowledge and molecules',searchBox('/search','Search public knowledge and molecules')+
+    '<p>Search the public catalogue. For instructions, open '+service('docs','/','Docs (中文)')+'. Private work stays in My Vault.</p>');
+  el.addEventListener('keydown',e=>{
+    if (e.key!=='Escape' || e.isComposing || e.keyCode===229) return;
+    // An input of type search would otherwise clear its text on the first Escape.
+    e.preventDefault();
+    el.close();
+  });
+  el.addEventListener('close',()=>{
+    if (target.isConnected) target.focus({preventScroll:true});
+  },{once:true});
   $('input',el).focus();
 }
-$('.nav-search').onclick=event=>{
+trigger.onclick=event=>{
   if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  globalSearch();
+  globalSearch(trigger);
 };
 onAction(document,{dismiss:dismissNotice});
 const searchField=$('.search-box input',root);
@@ -40,9 +56,15 @@ if (searchField) {
   }).observe(searchField);
 }
 document.addEventListener('keydown',e=>{
-  if (e.target.matches('input,textarea,select,[contenteditable]') || !(e.ctrlKey || e.metaKey) || e.altKey || e.key!=='/') return;
+  if (e.defaultPrevented || e.repeat || e.isComposing || e.keyCode===229 ||
+      e.ctrlKey===e.metaKey || e.altKey || e.shiftKey || !['k','/'].includes(e.key.toLowerCase())) return;
+  const path=e.composedPath();
+  if (path.some(node=>node instanceof Element && (node.isContentEditable ||
+    node.matches('input,textarea,select,[role=textbox],[role=searchbox],[role=combobox],[role=application],dialog'))) ||
+    document.querySelector('dialog[open]') ||
+    document.querySelector('cv-products')?.shadowRoot?.querySelector('dialog[open]')) return;
   e.preventDefault();
-  globalSearch();
+  globalSearch(path[0] instanceof HTMLElement && path[0]!==document.body ? path[0] : trigger);
 });
 
 async function run() {

@@ -2,7 +2,7 @@
 import { esc, icon, formula, linkToSource, workbenchURL } from '../ui/html.js';
 import { diagram } from '../view/drawing.js';
 import { chair } from '../content/guide.js';
-import { products } from '../../design/products.mjs';
+import { molecularTools, products } from '../../design/products.mjs';
 import { preview } from './detail.js';
 import { page, searchBox, service } from './shell.js';
 
@@ -79,21 +79,24 @@ function molecules(models) {
 }
 
 function directory(records) {
+  const {workbench,studio,windows}=molecularTools;
   const tasks=[
-    ['book-open','<a href="/knowledge">Knowledge</a>','Find concepts, reactions and study guides. Check the sources and review status of each entry.'],
-    ['box','<a href="/workbench">Molecular Workbench</a>','View a model, measure distances and angles or label atoms. Save locally without an account.'],
-    ['folder',service('files'),'Sign in to manage research files. Access to shared material depends on its permissions.'],
-    ['library',service('docs'),'Read product guides, chemistry reference material and instructions for handling your data.']
+    ['book-open','<a href="/knowledge">Knowledge</a>','Find a concept, reaction or study guide. Check its sources and review status.'],
+    ['ruler',`<a href="${workbench.path}">${workbench.name}</a>`,'Open a model from a record. Measure distances and angles, label atoms and save notes in My Vault.'],
+    ['atom',service(studio.site,studio.path,studio.name),'Draw a molecule or open a MOL, SDF or PDB file in your browser. Generate 3D coordinates from SMILES online.'],
+    ['download',service(windows.site,windows.path,windows.name),'Download the Windows app to manage local projects and use calculation engines you configure.']
   ];
   const topics=[['Reagents','reagent'],['Reactions','reaction'],['Mechanisms','mechanism'],['Materials','material'],['Methods','method'],['Spectroscopy','spectroscopy']];
   return `<section class="directory home-section" aria-labelledby="services-title">
     <h2 id="services-title">Products and services</h2>
     <div class="directory-columns">
       <div>${tasks.map(([glyph,link,copy])=>`<div class="task">${icon(glyph,23)}
-        <div><h3>${link}</h3><p>${copy}</p></div></div>`).join('')}</div>
+        <div><h3>${link}</h3><p>${copy}</p></div></div>`).join('')}
+        <a class="text-link compare-tools" href="/pages/molecular-modeling">Compare formats and storage ${icon('arrow-right',16)}</a>
+      </div>
       <div class="other-services">
-        <h3>Account and tools</h3>
-        ${['user','lab','model','mail','notify','download','forms','zh'].map(key=>
+        <h3>Account and services</h3>
+        ${['docs','user','files','lab','mail','notify','download','forms','zh'].map(key=>
           `<div>${service(key)}<span>${esc(products[key].access)}</span></div>`).join('')}
       </div>
     </div>
@@ -108,7 +111,7 @@ function guidance() {
     <div><h2>Working with your data</h2><p><a href="/help">Workbench guide ${icon('arrow-right',16)}</a></p></div>
     <dl>
       <div><dt>Public records</dt><dd>Open the sources on each record. Some entries await review. PubChem3D conformers show computed coordinates. <a href="/pages/public-data">About the catalogue</a></dd></div>
-      <div><dt>Local workspaces</dt><dd>Notes and attachments stay in this browser profile. Clearing site data can remove them. Export a backup before switching devices. ${service('docs','/manual/data-lifecycle/','Data lifecycle')}</dd></div>
+        <div><dt>Local workspaces</dt><dd>My Vault stays in this browser profile. Signing in does not sync workspaces or send notes to Files. Export a backup before switching devices or clearing site data. ${service('docs','/manual/data-lifecycle/','Data lifecycle')}</dd></div>
       <div><dt>File formats</dt><dd>Import V2000 MOL or SDF files up to 2 MiB. Export the structure in MOL or SDF, or keep notes and attachments together in a <code>.cvault</code> workspace. <a href="/workbench?open=file">Import file</a></dd></div>
     </dl>
   </section>`;

@@ -564,10 +564,11 @@
           <a class="secondary-button" data-cv-link href="https://file.chemvault.science/">Open Files</a>
         </section>
         <section class="cv-dashboard-panel">
-          <span class="section-kicker">Model</span>
-          <h3>Local tools and cloud quantum</h3>
-          <p>Viewer, local engines, and local export remain free. Cloud quantum checks the server-resolved subscription and daily allowance.</p>
-          <a class="secondary-button" data-cv-link href="https://model.chemvault.science/">Open Model</a>
+          <span class="section-kicker">Molecular tools</span>
+          <h3>Molecule Studio</h3>
+          <p>Draw or import structures in the browser. For local calculation engines, use ChemVault Molecular Model on Windows.</p>
+          <a class="secondary-button" data-cv-link href="https://model.chemvault.science/">Open Molecule Studio</a>
+          <a href="/pages/molecular-modeling">Compare molecular tools</a>
         </section>
         <section class="cv-dashboard-panel">
           <span class="section-kicker">Team/Lab</span>
@@ -582,7 +583,7 @@
   function usageSummaryMarkup() {
     return `<div class="cv-empty-list">
       <p>Usage is reported by the service that owns it.</p>
-      <p>Open Files for storage usage and Model for cloud quantum allowance.</p>
+      <p>Open Files for storage usage and Molecule Studio for your cloud quantum allowance.</p>
     </div>`;
   }
 

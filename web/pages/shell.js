@@ -31,7 +31,7 @@ function header(path) {
     <cv-products site="main">${logo}</cv-products>
     <nav aria-label="Main navigation">${sections.map(([url,title])=>`<a ${url===current?'aria-current="page"':''} href="${url}">${title}</a>`).join('')}</nav>
     <div class="mast-actions">
-      <a class="nav-search" href="/search" data-action="global-search" aria-label="Search Ctrl /" aria-keyshortcuts="Control+/ Meta+/">${icon('search',19)}<span>Search</span> <kbd>Ctrl /</kbd></a>
+      <a class="nav-search" href="/search" data-action="global-search" aria-label="Search knowledge and molecules" aria-keyshortcuts="Control+k Meta+k Control+/ Meta+/">${icon('search',19)}<span>Search</span> <kbd></kbd></a>
       ${current==='/workbench'?'<a class="btn subtle" href="/help" aria-label="Workbench help">'+icon('circle-help')+'<span>Help</span></a>':'<a class="btn subtle" href="/workbench?open=file" aria-label="Import file">'+icon('upload',17)+'<span>Import file</span></a>'}
       <cv-tools site="main" ${current==='/workbench'?'account-only':''}></cv-tools>
     </div></div></header>`;

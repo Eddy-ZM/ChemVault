@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { page } from './shell.js';
 import { esc } from '../ui/html.js';
+import { molecularTools } from '../../design/products.mjs';
 
 // Only repository-owned pages are adapted here. This path never parses
 // user content. Service integrations retain their own existing handlers.
@@ -19,7 +20,7 @@ const info={
   sitemap:['Site directory','Find chemistry tools, research information and related ChemVault services.'],
   'file-library':['Files','Information and access to the separate ChemVault Files service.',commercial],
   mail:['Mail','Information and access to the separate ChemVault Mail service.',commercial],
-  'molecular-modeling':['Molecule Studio','Access the separate molecular modelling service.',commercial],
+  'molecular-modeling':['Molecular tools','Compare structure input, measurements, file exchange and local storage across the three molecular tools.',commercial],
   'ai-paper-search':['Paper search','Information about the paper search beta and its availability.',commercial],
   pricing:['Access and plans','Current service availability and access requests.',commercial],
   dashboard:['Service dashboard','Open connected ChemVault services.',commercial,true],
@@ -65,6 +66,13 @@ function adapted(slug) {
     .replace('The request is submitted through the ChemVault lead API and does not grant paid access.','Your request goes to the ChemVault team for review.')
     .replace('A deployment note on keeping public scientific interfaces fast, static-friendly and ready for future API-backed capabilities.','A project note on keeping public scientific resources fast to browse.')
     .replace(/<form /g,'<form method="post" ');
+  if (slug==='molecular-modeling') {
+    const rows=Object.values(molecularTools).map(tool=>`<article>
+      <div><h2>${esc(tool.name)}</h2><strong>${esc(tool.task)}</strong></div>
+      <p>${esc(tool.input)}</p><p>${esc(tool.storage)}</p>
+    </article>`).join('');
+    html=html.replace('<!-- molecular-tool-comparison -->',`<div class="tool-comparison">${rows}</div>`);
+  }
   if (['contact','projects','notes'].includes(slug)) html=html.replace(/<(\/?)h3\b/g,'<$1h2');
   if (slug==='about') html=html.replace('An independent academic technology initiative.','About ChemVault');
   if (slug==='research') html='<p class="kicker">Project archive</p>'+html;

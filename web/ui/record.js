@@ -8,19 +8,20 @@ import { listFavorites, setFavorite } from '../vault/index.js';
 export async function previewModel(root) {
   const host=$('.viewer',root), tip=$('.model-tip',root);
   const action=name=>$('[data-action="'+name+'"]',root);
+  const retry=!!action('retry-model');
+  host.setAttribute('aria-busy','true');
+  tip.textContent=root.dataset.mode==='3d'?'2D · Loading 3D…':'Loading controls…';
   let model;
   try { model=await getModel(root.dataset.model); }
   catch(error) {
-    tip.innerHTML=button('retry-model','Retry','refresh-cw','quiet');
+    tip.innerHTML='<span class="sr-only">Interactive model unavailable. Showing the 2D diagram.</span>'+
+      button('retry-model',root.dataset.mode==='3d'?'Retry 3D':'Retry model','refresh-cw','model-retry',
+        'title="Interactive model unavailable. The 2D diagram is still available."');
     action('retry-model').onclick=()=>previewModel(root);
-    root.querySelector('header .segmented').hidden=true;
-    $('.preview-controls',root).hidden=true;
-    host.setAttribute('aria-label',errorMessage(error));
-    notice('Interactive model unavailable. The molecule record is still accessible.','error');
+    if (retry && document.activeElement===document.body) action('retry-model').focus({preventScroll:true});
+    host.setAttribute('aria-label','2D connectivity. '+errorMessage(error));
     return;
-  }
-  root.querySelector('header .segmented').hidden=false;
-  $('.preview-controls',root).hidden=false;
+  } finally { host.removeAttribute('aria-busy'); }
   const structure=model.structure, mode=root.dataset.mode;
   const defaults={...initialView(model.source.recordKey,structure),mode};
   const view={...defaults};
@@ -45,6 +46,7 @@ export async function previewModel(root) {
   });
   for (const name of ['2d','reset']) action(name).disabled=false;
   sync();
+  if (retry && document.activeElement===document.body) host.focus({preventScroll:true});
 }
 
 export async function bindDetail(root) {

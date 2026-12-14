@@ -37,7 +37,7 @@ export function browse(kind,index) {
   const path='/'+kind;
   const content=`<header class="collection-heading"><div><h1>${title}</h1><p class="lead">${description}</p></div></header>
     <div class="browse-controls">
-      ${searchBox(path,'Search '+title.toLowerCase()).replace('<form','<form id="catalog-form"')}
+      ${searchBox(path,kind==='search'?'Search public knowledge and molecules':'Search '+title.toLowerCase()).replace('<form','<form id="catalog-form"')}
       <div class="filters">
         ${scope==='molecules'?select('availability','Structure',[['','All entries'],['model','With 3D model'],['record','Exclude generated series'],['family','Generated series']]):select('type','Type',[['','All types'],...types])}
         ${select('topic','Topic',[['','All topics'],...topics.map(t=>[t,t])])}

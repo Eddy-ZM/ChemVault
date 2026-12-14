@@ -116,6 +116,7 @@ main.wrap{container:content / inline-size}
 .mast-actions .btn{padding:8px 12px;background:transparent;color:var(--text)}
 .nav-search{gap:8px;background:transparent;min-height:44px;border:1px solid transparent;border-radius:var(--cv-radius);color:var(--muted);font-size:.875rem;padding:7px;font-weight:600;text-decoration:none}
 .nav-search:hover{color:var(--primary);background:var(--tint)}
+.nav-search kbd:empty{display:none}
 kbd{font-family:inherit;font-size:.75rem;line-height:20px;white-space:nowrap;padding:0 5px;border:1px solid var(--line);border-radius:var(--cv-radius)}
 .footer{justify-content:space-between;gap:24px;flex-wrap:wrap;margin-top:56px;padding:24px 0 36px;border-top:1px solid var(--line)}
 .footer nav,.footer>div{gap:20px;flex-wrap:wrap}
@@ -136,7 +137,9 @@ kbd{font-family:inherit;font-size:.75rem;line-height:20px;white-space:nowrap;pad
 .model-title{color:var(--ink);font-size:1.06rem;font-weight:600;text-decoration:none}
 .model-title:hover{text-decoration:underline}
 .model-formula{font-size:.91rem;color:var(--muted)}
-.model-tip{font-size:.81rem;color:var(--muted);gap:7px}
+.model-tip{font-size:.81rem;color:var(--muted);gap:7px;min-height:44px}
+.model-tip .model-retry{font-size:inherit;color:var(--error);border-color:currentColor;padding-inline:8px;gap:6px}
+.viewer[aria-busy=true]{cursor:progress}
 .model-scene{flex:1;min-height:290px;position:relative}
 .viewer,.viewer canvas,.viewer svg{position:absolute;inset:0;width:100%;height:100%}
 .viewer{cursor:grab;overflow:hidden;touch-action:none;user-select:none}
@@ -211,7 +214,7 @@ dt{color:var(--muted)}dd{margin:0}
   .preview header>div:first-child{gap:5px}.model-title{font-size:1rem}
   .preview-controls{right:6px;top:auto;bottom:0;transform:none}
   .model-scene{min-height:255px}
-  .preview footer .btn{width:100%}.model-tip{min-height:26px}
+  .preview footer>.btn{width:100%}
   .search-box{padding-left:12px;gap:9px}.search-box .btn{padding:9px 12px}.search-box .btn span{display:none}
   .search-box input{font-size:1rem}.search-box>.ico{width:19px}
   .segmented .btn{min-height:44px}
@@ -247,7 +250,7 @@ dt{color:var(--muted)}dd{margin:0}
 }
 @container content (max-width:16em){
   .filters{grid-template-columns:minmax(0,1fr)}
-  .result-card,.recent-list a{flex-wrap:wrap;display:flex}
+  .result-card{flex-wrap:wrap;display:flex}
   .result-card .result-description{width:100%}
   .reader h1,.identity h1,.collection-heading h1,.help h1{font-size:1.65rem}
   .reader h2,.detail-columns h2,.home h2{font-size:1.3rem}

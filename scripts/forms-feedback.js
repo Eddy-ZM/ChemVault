@@ -114,12 +114,12 @@
   function renderSubmitSuccess(status, button, payload) {
     const tracking = payload.trackingId || payload.submission?.trackingId || "";
     if (tracking) {
-      const href = `/feedback?ticket=${encodeURIComponent(tracking)}#ticket-lookup`;
+      const href = `/pages/feedback?ticket=${encodeURIComponent(tracking)}#ticket-lookup`;
       status.dataset.state = "success";
-      status.innerHTML = `Submission saved and emailed to ChemVault. Feedback ticket: <a href="${href}">${escapeHTML(tracking)}</a>.`;
+      status.innerHTML = `Submission saved. Track your request with ticket <a href="${href}">${escapeHTML(tracking)}</a>.`;
     } else {
       status.dataset.state = "success";
-      status.textContent = "Submission saved and emailed to ChemVault.";
+      status.textContent = "Submission saved.";
     }
     setButton(button, false, "Submitted");
   }

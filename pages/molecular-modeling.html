@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Molecular Modeling | ChemVault</title>
-  <meta name="description" content="ChemVault Model provides molecule search, 2D input, 3D visualization, local structure export, desktop quantum workflows, and subscription-gated cloud quantum capacity." />
+  <title>Molecular tools | ChemVault</title>
+  <meta name="description" content="Compare Molecular Workbench, Molecule Studio and ChemVault Molecular Model for Windows. Choose a file format and see where your work is saved." />
   <meta name="theme-color" content="#f5f5f7" />
   <script src="/scripts/boot.js?v=20260705a"></script>
   <link rel="canonical" href="https://chemvault.science/pages/molecular-modeling.html" />
@@ -47,44 +47,22 @@
     <div class="container shell-search-results" id="shellSearchResults" aria-live="polite"></div>
   </header>
   <main id="main">
-    <section class="cv-commercial-hero">
-      <div class="container page-hero-grid">
-        <div>
-          <p class="eyebrow">ChemVault Model</p>
-          <h1>Inspect structures, work locally, and use cloud compute when needed.</h1>
-          <p>Molecule Studio is available on the web and as a Windows desktop app. Search compounds, draw or import structures, inspect them in 3D, export local files, and run user-installed quantum engines without consuming a ChemVault cloud quota.</p>
-          <div class="hero-actions">
-            <a class="academic-button primary" href="https://model.chemvault.science/molecule">Open Molecule Studio</a>
-            <a class="academic-button ghost-on-light" href="pricing.html">Review cloud plans</a>
-          </div>
-        </div>
-        <aside class="cv-hero-metrics">
-          <div><span>Free</span><strong>Viewer, local files, local engines and export</strong></div>
-          <div><span>Pro</span><strong>20 cloud quantum jobs per day</strong></div>
-          <div><span>Team pilot</span><strong>200 cloud quantum jobs per day</strong></div>
-          <div><span>Enterprise</span><strong>Managed cloud capacity and integration review</strong></div>
-        </aside>
-      </div>
+    <section>
+      <h1>Choose a molecular tool</h1>
+      <p class="lead">Measure a model from a knowledge record, draw or import a structure, or run a calculation on your computer.</p>
+      <!-- molecular-tool-comparison -->
     </section>
 
     <section class="cv-section" id="viewer">
-      <div class="container cv-commercial-grid">
-        <div class="cv-feature-panel">
-          <span class="section-kicker">available now</span>
-          <h2>Web Molecule Studio</h2>
-          <p>Search by name, CID, or structure input; draw or upload common chemistry formats; inspect properties and identifiers; switch 3D representations; and export structures or viewer images.</p>
-          <div class="cv-empty-list">
-            <p>Public chemistry operations use bounded ChemVault gateways and upstream scientific databases.</p>
-            <p>Local files remain on the device unless a cloud-backed lookup or generation action is started.</p>
-            <p>Browser electrostatics are explicitly labeled as approximate rather than ab initio results.</p>
-          </div>
-          <a class="secondary-button" href="https://model.chemvault.science/molecule">Launch the web app</a>
-        </div>
-        <div class="cv-feature-panel">
-          <span class="section-kicker">quota</span>
-          <h2>Cloud quantum allowance</h2>
-          <div data-render="usage-summary"></div>
-        </div>
+      <h2>Moving work between tools</h2>
+      <p><strong>To keep the whole workspace,</strong> export a <code>.cvault</code> file from Molecular Workbench. Open it in Workbench in another browser to restore the model, selection, notes, measurements, labels, sources and attachments.</p>
+      <p><strong>To share a structure,</strong> use a compatible V2000 MOL or SDF file. Workbench exports the selected structure and its coordinates. SDF can also carry record fields. Neither format carries the workspace notebook, measurements or attachments.</p>
+      <p><strong>Starting from SMILES or PDB?</strong> Open Molecule Studio. A SMILES string describes connectivity and can generate a different conformer. A PDB file needs conversion to a compatible MOL or SDF before import into Workbench. Changing the filename alone does not convert the format.</p>
+      <p>Signing in does not sync your local workspaces or send notes to Files. To put a backup in Files, upload it yourself and check who has access. Keep the unencrypted backup private.</p>
+      <div class="actions">
+        <a class="academic-button primary" href="workbench.html">Open Molecular Workbench</a>
+        <a class="secondary-button" href="https://model.chemvault.science/molecule/">Open Molecule Studio</a>
+        <a class="secondary-button" href="https://download.chemvault.science/apps/chemvault-molecular-model/">Get ChemVault Molecular Model for Windows</a>
       </div>
     </section>
 
@@ -92,11 +70,12 @@
       <div class="container">
         <div class="cv-section-header">
           <div>
-            <p class="eyebrow">local-first commercial boundary</p>
-            <h2>Subscriptions fund ChemVault cloud capacity, not work done on your computer.</h2>
+            <h2>Local engines and hosted calculations</h2>
           </div>
           <p>Local Gaussian, ORCA, PySCF, and xTB workflows use engines installed or licensed by the user. Only the optional ChemVault-hosted quantum path consumes a centrally recorded daily allowance.</p>
         </div>
+        <div data-render="usage-summary"></div>
+        <p><a href="pricing.html">Review cloud plans</a></p>
         <div class="cv-card-grid">
           <article class="cv-feature-panel">
             <h3>Local professional workflow</h3>
@@ -104,11 +83,11 @@
           </article>
           <article class="cv-feature-panel" data-feature-key="modeling.cloud_quantum" data-gate-title="Cloud quantum calculation" data-gate-body="Pro includes 20 centrally metered cloud quantum jobs per UTC day after the production billing canary is enabled.">
             <h3>Pro cloud quantum</h3>
-            <p>After production enforcement is enabled, verified Pro accounts receive 20 optional ChemVault-hosted quantum jobs per UTC day and Free accounts are denied before private compute is called.</p>
+            <p>Where hosted calculations are enabled, the Pro plan allows 20 cloud quantum jobs per day. Check your account’s remaining allowance before submitting a job.</p>
           </article>
           <article class="cv-feature-panel">
             <h3>Team pilot capacity</h3>
-            <p>Approved Team pilots receive a 200-job daily allowance. This does not claim shared cloud projects or public Team self-service before those capabilities are implemented.</p>
+            <p>Approved Team pilots have a 200-job daily allowance. Local projects remain on each device.</p>
           </article>
           <article class="cv-feature-panel">
             <h3>Custom integrations</h3>

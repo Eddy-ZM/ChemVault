@@ -1,5 +1,6 @@
 // Run from the repository root after npm run build. Nothing in dist is executed or written.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { LEGACY_PAGES } from '../catalog/legacy.js';
@@ -61,6 +62,14 @@ function json(name) {
 // The generated templates use quoted attributes. Only read inert markup, including when verifying a bad build.
 const attributes=tag=>Object.fromEntries([...tag.matchAll(/\s([\w-]+)\s*=\s*(["'])([\s\S]*?)\2/g)]
   .map(([,name,,value])=>[name.toLowerCase(),value]));
+const resources=new Map();
+function resourceKey(file) {
+  if (!resources.has(file)) {
+    const hash=file.startsWith('cv/')?json('cv/version.json').sha256:createHash('sha256').update(read(file)).digest('hex');
+    resources.set(file,hash.slice(0,12));
+  }
+  return resources.get(file);
+}
 function inspect(html,url,{noindex=false,kind,record}={}) {
   const head=html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1]||'';
   const metas=(head.match(/<meta\b[^>]*>/gi)||[]).map(attributes);
@@ -75,7 +84,10 @@ function inspect(html,url,{noindex=false,kind,record}={}) {
   if (url==='/vault' || url==='/workbench') check(values('referrer').includes('no-referrer'),'private referrer policy',url);
   if (!kind) return;
   const body=attributes(html.match(/<body\b[^>]*>/i)?.[0]||'');
-  check(body['data-page']===kind && html.includes('src="/v1/app.js"'),'wrong page shell',url);
+  check(body['data-page']===kind && head.includes('src="/v1/app.js?v='+resourceKey('v1/app.js')+'"'),'wrong page shell',url);
+  for (const [,file,query] of head.matchAll(/\b(?:src|href)="\/((?:cv|v1|scripts)\/[\w-]+\.(?:js|css))([^"]*)"/g)) {
+    check(query==='?v='+resourceKey(file),'unversioned or stale resource '+file,url);
+  }
   for (const [,target] of html.matchAll(/\s(?:href|src|action)="(\/[^"?#]*)/g)) links.add(target);
   if (!record) return;
   const title=esc(record.title);

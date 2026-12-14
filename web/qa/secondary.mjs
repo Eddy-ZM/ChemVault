@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { chromium } from 'playwright';
 import axe from 'axe-core';
-import { products } from '../../design/products.mjs';
+import { molecularTools, products } from '../../design/products.mjs';
 import { secondaryPages, secondaryURLs } from '../pages/secondary.mjs';
 
 const baseURL = new URL(process.env.CV_PREVIEW || 'http://127.0.0.1:8788').origin;
@@ -17,7 +17,8 @@ const files = 'https://file.chemvault.science/';
 const mail = 'https://mail.chemvault.science/';
 const github = 'https://github.com/Eddy-ZM';
 const services = {
-  'file-library':[files], mail:[mail,docs], 'molecular-modeling':['https://model.chemvault.science/molecule'],
+  'file-library':[files], mail:[mail,docs], 'molecular-modeling':[products.model.origin+molecularTools.studio.path,
+    products.download.origin+molecularTools.windows.path],
   dashboard:[files, 'https://model.chemvault.science/', mail,docs],
   projects:['https://lab.chemvault.science',docs], docs:[docs], contact:[contact,docs,github], developer:[github],
   research:['glossary','extract','knowledge-records','workflows','data-lifecycle','molecule-studio']
@@ -32,7 +33,7 @@ function previewLink(href) {
   const product=Object.values(products).find(p=>p.origin===url.origin);
   if (!product) return href;
   const destination=new URL(baseURL);
-  destination.port=product.port;
+  destination.port=product.port+(Number(destination.port)===8890?100:0);
   return new URL(url.pathname+url.search+url.hash,destination).href;
 }
 const launch = {
