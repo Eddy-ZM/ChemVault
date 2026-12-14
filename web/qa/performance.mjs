@@ -1,5 +1,6 @@
 // Run against a built local Pages preview. Request routing would disable Chromium's HTTP cache.
 import assert from 'node:assert/strict';
+import { version as designVersion } from '../../design/products.mjs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import { chromium } from 'playwright';
@@ -8,6 +9,7 @@ const baseURL = new URL(process.env.CV_PREVIEW || 'http://127.0.0.1:8788').origi
 assert(['127.0.0.1', 'localhost', '[::1]'].includes(new URL(baseURL).hostname), 'Use a loopback preview');
 const output = '.cache/rebuild/performance';
 const runs = 3;
+const isChunk = (url, name) => new URL(url, baseURL).pathname.startsWith(`/v1/assets/${designVersion}-${name}-`);
 const routes = [
   ['home', '/', '.feature-model .viewer canvas:not([hidden])'],
   ['knowledge', '/knowledge/cyclohexane-chair', '.guide-model canvas:not([hidden])'],
@@ -110,8 +112,8 @@ async function measure(page, route, ready, cold) {
     workerFetchBytes:sum(resources.filter(r => r.source !== 'document'), 'transfer'),
   };
   const dependencies = {
-    editor: scripts.some(r => /\/assets\/editor-/.test(r.url)),
-    webgl: scripts.some(r => /\/assets\/gl-/.test(r.url)),
+    editor: scripts.some(r => isChunk(r.url,'editor')),
+    webgl: scripts.some(r => isChunk(r.url,'gl')),
     chemistryWorker: scripts.some(r => new URL(r.url).pathname.endsWith('/chem/worker.js')),
     searchWorker: scripts.some(r => new URL(r.url).pathname.endsWith('/catalog/worker.js')),
     fullIndex: resources.some(r => r.url.endsWith('/catalog.json')),
@@ -202,6 +204,6 @@ for (const {name,cold,reload} of report.samples) {
     assert.equal(d.chemistryWorker, false, name);
     assert.equal(d.searchWorker, name === 'search', name);
     assert.equal(d.fullIndex, name === 'search', name);
-    assert(d.largeJs.every(url => /\/assets\/gl-/.test(url)), 'Unexpected large initial JS on ' + name);
+    assert(d.largeJs.every(url => isChunk(url,'gl')), 'Unexpected large initial JS on ' + name);
   }
 }

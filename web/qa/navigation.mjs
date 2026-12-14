@@ -1,5 +1,6 @@
 // Run against a Pages preview. Chromium covers the full matrix, the other engines smoke-test navigation.
 import assert from 'node:assert/strict';
+import { version as designVersion } from '../../design/products.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -101,7 +102,7 @@ async function run(name) {
   async function delayedControls() {
     let release;
     const gate=new Promise(resolve=>{release=resolve;});
-    const chunk='**/v1/assets/record-*.js';
+    const chunk=`**/v1/assets/${designVersion}-record-*.js`;
     await page.route(chunk,async route=>{await gate;await route.continue();},{times:1});
     try {
       const requested=page.waitForRequest(chunk);
