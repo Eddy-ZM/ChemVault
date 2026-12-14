@@ -45,10 +45,10 @@ function exampleGuide(model) {
     <div>
       <p class="eyeline">Guided example <span>·</span> Stereochemistry</p>
       <h2 id="study-title">${esc(chair.title)}</h2>
-      <p>Why does a six-membered ring fold? Compare two hydrogens on the same carbon, then measure a bond in the chair.</p>
+      <p>Which hydrogen points along the ring axis? Use the labelled model to compare the two C–H bonds at C1.</p>
       <ol>
         <li><a href="${chair.url}">Read the guide</a> to find axial H7 and equatorial H8.</li>
-        <li><a href="${esc(workbenchURL(model,true))}">Open the labelled chair</a>, select C1 and C2 and choose <strong>Measure</strong>.</li>
+        <li><a href="${esc(workbenchURL(model,true))}">Open the labelled chair</a>, select C1 and C2 and choose <strong>Measure</strong>. Check the distance against the figure.</li>
         <li>Add a note and save in <a href="/vault">My Vault</a>. Export a <code>.cvault</code> file to reopen your work in another browser.</li>
       </ol>
     </div>
@@ -78,32 +78,48 @@ function molecules(models) {
   </section>`;
 }
 
+function caseStudies(records) {
+  const cases=records.filter(record=>record.caseStudy);
+  if (!cases.length) return '';
+  return `<section class="case-list home-section" aria-labelledby="cases-title">
+    <div class="section-head"><h2 id="cases-title">Spectroscopy cases</h2>
+      <a href="/knowledge?type=spectroscopy">All spectroscopy ${icon('arrow-right',17)}</a></div>
+    ${cases.map(({url,title,caseStudy})=>`<article>
+      <div><span>${esc(caseStudy.kind)}</span><h3><a href="${esc(url)}">${esc(title)} ${icon('arrow-right',17)}</a></h3></div>
+      <strong>${esc(caseStudy.clue)}</strong>
+      <p>${esc(caseStudy.question)} <a href="${esc(url)}#section-0" aria-label="${esc(title)} Work through the evidence">Work through the evidence</a></p>
+    </article>`).join('')}
+  </section>`;
+}
+
 function directory(records) {
   const {workbench,studio,windows}=molecularTools;
   const tasks=[
-    ['book-open','<a href="/knowledge">Knowledge</a>','Find a concept, reaction or study guide. Check its sources and review status.'],
-    ['ruler',`<a href="${workbench.path}">${workbench.name}</a>`,'Open a model from a record. Measure distances and angles, label atoms and save notes in My Vault.'],
-    ['atom',service(studio.site,studio.path,studio.name),'Draw a molecule or open a MOL, SDF or PDB file in your browser. Generate 3D coordinates from SMILES online.'],
-    ['download',service(windows.site,windows.path,windows.name),'Download the Windows app to manage local projects and use calculation engines you configure.']
+    [workbench,`<a href="${workbench.path}">${workbench.name}</a>`,'Measure a 3D structure, label atoms and save your notes locally in My Vault.'],
+    [studio,service(studio.site,studio.path,studio.name),'Draw a molecule or open a structure file. Download the result to use it in another tool.'],
+    [windows,service(windows.site,windows.path,windows.name),'Keep projects on your PC and run calculations with engines you install and configure.']
   ];
   const topics=[['Reagents','reagent'],['Reactions','reaction'],['Mechanisms','mechanism'],['Materials','material'],['Methods','method'],['Spectroscopy','spectroscopy']];
   return `<section class="directory home-section" aria-labelledby="services-title">
-    <h2 id="services-title">Products and services</h2>
+    <div class="section-head"><h2 id="services-title">Choose a molecular tool</h2>
+      <a class="compare-tools" href="/pages/molecular-modeling">Compare formats and storage ${icon('arrow-right',16)}</a>
+    </div>
     <div class="directory-columns">
-      <div>${tasks.map(([glyph,link,copy])=>`<div class="task">${icon(glyph,23)}
-        <div><h3>${link}</h3><p>${copy}</p></div></div>`).join('')}
-        <a class="text-link compare-tools" href="/pages/molecular-modeling">Compare formats and storage ${icon('arrow-right',16)}</a>
-      </div>
-      <div class="other-services">
-        <h3>Account and services</h3>
-        ${['docs','user','files','lab','mail','notify','download','forms','zh'].map(key=>
-          `<div>${service(key)}<span>${esc(products[key].access)}</span></div>`).join('')}
-      </div>
+      ${tasks.map(([tool,link,copy])=>`<div class="task">
+        <h3>${esc(tool.task)}</h3> <p>${copy}</p><div>${link}</div></div>`).join('')}
     </div>
     <nav class="topic-list" aria-label="Browse knowledge by topic"><strong>Browse by topic</strong>
       ${topics.map(([label,type])=>`<a href="/knowledge?type=${type}">${label} <span>${records.filter(r=>r.type===type).length}</span></a>`).join('')}
     </nav>
   </section>`;
+}
+
+function services() {
+  return `<nav aria-label="Account and services" class="other-services task">
+    <strong>Account and services</strong>
+    ${['docs','user','files','lab','mail','notify','download','forms','zh'].map(key=>
+      service(key,'/',products[key].label)).join('')}
+  </nav>`;
 }
 
 function guidance() {
@@ -124,19 +140,22 @@ export function home(records,models) {
     content:`<section class="intro">
       <div class="welcome">
         <h1>Chemistry knowledge.<br>A molecular workbench.</h1>
-        <p class="lead">Find a chemistry record, explore its structure in 2D or 3D and measure bonds. Save your notes in this browser.</p>
+        <p class="lead">Find a molecule, switch between 2D and 3D, then measure a bond. Keep your notes with the model in this browser.</p>
         <div class="actions">
-          <a class="btn primary" href="${esc(workbenchURL(example))}">Open Workbench ${icon('arrow-right',18)}</a>
-          <a class="btn" href="/knowledge">Browse knowledge</a>
+          <a class="btn primary" href="${esc(workbenchURL(example))}">Open caffeine in Workbench ${icon('arrow-right',18)}</a>
+          <a class="text-link" href="/knowledge">Browse knowledge</a>
         </div>
-        ${searchBox('/search','Search chemistry records')}
+        <label class="search-scope" for="catalogue-query">Search public knowledge and molecules</label>
+        ${searchBox('/search','Search public knowledge and molecules','',true)}
         <div class="try"><span>Try</span><a href="/search?q=cyclohexane">Cyclohexane</a><a href="/search?q=C8H8O">C<sub>8</sub>H<sub>8</sub>O</a><a href="/search?q=aromaticity">Aromaticity</a></div>
       </div>
       ${preview(example,{home:true})}
     </section>
     <section id="recent" hidden></section>
     ${exampleGuide(models.get(chair.moleculeKey))}
+    ${caseStudies(records)}
     ${directory(records)}
     ${molecules(models)}
-    ${guidance()}`});
+    ${guidance()}
+    ${services()}`});
 }

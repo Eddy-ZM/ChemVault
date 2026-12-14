@@ -18,10 +18,10 @@ function markServiceLinks(content) {
   });
 }
 
-export function searchBox(action='/search', label='Search chemistry', value='') {
+export function searchBox(action='/search', label='Search chemistry', value='', home=false) {
   return `<form role="search" class="search-box" action="${action}">
-    ${icon('search',23)}<input type="search" name="q" maxlength="300" autocomplete="off" aria-label="${esc(label)}" value="${esc(value)}" placeholder="Name or formula">
-    <button class="btn primary" aria-label="Search" type="submit"><span>Search</span>${icon('arrow-right',20)}</button>
+    ${icon('search',23)}<input type="search" name="q"${home?' id="catalogue-query"':''} maxlength="300" autocomplete="off" aria-label="${esc(label)}" value="${esc(value)}" placeholder="Name or formula">
+    <button class="btn${home?'':' primary'}" aria-label="Search" type="submit"><span>Search</span>${icon('arrow-right',20)}</button>
   </form>`;
 }
 
