@@ -5,6 +5,7 @@ import { migrate } from "../web/catalog/migrate.mjs";
 import { makeIndex, search } from "../web/catalog/search.js";
 import { LEGACY_PAGES, resolveLegacy } from "../web/catalog/legacy.js";
 import { buildLibrary } from "../web/content/library.mjs";
+import { labelAtoms } from "../web/ui/html.js";
 import { checkFavorite } from "../web/vault/schema.js";
 
 const original = JSON.parse(readFileSync("data/public-record-index.json", "utf8"));
@@ -28,7 +29,7 @@ test("migration is repeatable, preserves all original keys and accounts for ever
   assert.deepEqual(summary.byDisposition, { reference: 384, family: 9406, "reagent-template": 210 });
   assert.equal(summary.safetyProfilesWithheld, 9869);
   assert.equal(summary.maturityScoresWithheld, 81);
-  assert.equal(summary.withSourceLinks, 75);
+  assert.equal(summary.withSourceLinks, 77);
   assert.equal(summary.alternativeRoutes, 2);
   assert.deepEqual(records.map(row => row.key), original.records.map(row => row.type + ":" + row.id));
   assert.ok(get("route:route-carboxylic-acid-amide").sections.some(s => s.items.includes("tetrahedral collapse")));
@@ -87,6 +88,58 @@ test("templates and unreviewed safety fields stay out of public copy and search"
   assert.match(JSON.stringify(get("spectroscopy:aldehyde-vs-ketone")), /1718 cm⁻¹/);
   assert.match(JSON.stringify(get("spectroscopy:aldehyde-vs-ketone")), /¹H NMR/);
   assert.equal(get("compound:benzene").sources[0].url, "https://pubchem.ncbi.nlm.nih.gov/compound/241");
+});
+
+test("spectroscopy cases retain the original routes, citations and pending review", () => {
+  for (const [id, term] of [["aldehyde-vs-ketone", "醛与酮"], ["halogen-isotope", "卤素同位素"]]) {
+    const row = get("spectroscopy:" + id);
+    const old = original.records.find(r => r.type === "spectroscopy" && r.id === id);
+    assert.equal(legacy(old.url), row.url);
+    for (const q of [term, old.title]) assert(keys(q, { type: "spectroscopy" }).includes(row.key));
+    assert.equal(row.status, "Teaching example · needs review");
+    assert.doesNotMatch(JSON.stringify(row), /"confidence"|"reviewer"|"reviewedAt"/);
+    const { table, conditions } = row.caseStudy;
+    assert(conditions && table.caption && table.rows.every(cells => cells.length === table.columns.length));
+    const body = [conditions, table.caption, ...row.sections.flatMap(s => s.items)].join(" ");
+    const citations = [...body.matchAll(/\[(\d+(?:, \d+)*)\]/g)].flatMap(m => m[1].split(", ").map(Number));
+    assert(row.sources.length > 0);
+    assert.deepEqual(new Set(citations), new Set(row.sources.map((_, i) => i + 1)));
+  }
+  assert.equal(get("spectroscopy:ester-hydrolysis-check").caseStudy, undefined);
+});
+
+test("carbonyl clues are teaching inputs and the separate comparison model has the labelled formyl bonds", () => {
+  const { caseStudy } = get("spectroscopy:aldehyde-vs-ketone");
+  assert.equal(caseStudy.kind, "Teaching scenario");
+  assert.deepEqual(caseStudy.table.rows.map(([method, , value]) => [method, value]), [
+    ["IR", "1718 cm⁻¹"], ["¹H NMR", "δ 9.8 ppm, 1 H"], ["¹³C NMR", "δ ≈ 200 ppm"]
+  ]);
+  assert.equal(caseStudy.clue, "¹H NMR · δ 9.8 ppm");
+  const model = library.models.get("compound:benzaldehyde");
+  assert.equal(caseStudy.next.url, model.url);
+  const { structure } = model;
+  assert.equal(labelAtoms(structure, ["a1", "a8", "a14"]), "O1–C8–H14");
+  for (const [atom, order] of [["a1", 2], ["a14", 1]]) {
+    assert(structure.bonds.some(b => b.order === order && [b.a, b.b].includes("a8") && [b.a, b.b].includes(atom)));
+  }
+});
+
+test("single-halogen relative intensities use the correct NIST fractions and M = 100", () => {
+  const { caseStudy, sources } = get("spectroscopy:halogen-isotope");
+  assert.equal(caseStudy.kind, "Calculated example");
+  assert.equal(caseStudy.clue, "M : M+2 ≈ 1 : 1");
+  assert.deepEqual(caseStudy.table.rows, [
+    ["³⁵Cl / ³⁷Cl", "0.7576", "0.2424", "32.0"],
+    ["⁷⁹Br / ⁸¹Br", "0.5069", "0.4931", "97.3"]
+  ]);
+  for (const [pair, light, heavy, intensity] of caseStudy.table.rows) {
+    assert.equal(Number(light) + Number(heavy), 1);
+    assert(Math.abs(100 * Number(heavy) / Number(light) - Number(intensity)) < 0.05);
+    assert(sources.some(s => new URL(s.url).searchParams.get("ele") === pair.slice(-2)));
+  }
+  const comparison = get("compound:bromobenzene");
+  assert.equal(caseStudy.next.url, comparison.url);
+  assert.equal(comparison.formula, "C6H5Br");
 });
 
 test("invalid identities and non-public fields cannot silently enter the public projection", () => {

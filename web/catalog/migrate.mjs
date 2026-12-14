@@ -1,4 +1,5 @@
 import { readMetadata } from "./legacy-data.mjs";
+import { spectroscopyCases } from "../content/spectroscopy.js";
 
 const publicTypes = new Set([
   "reaction", "reactant", "reagent", "compound", "material", "route", "mechanism",
@@ -102,7 +103,9 @@ function migrateRecord(row) {
     status: generated ? "Generated · needs review" : example ? "Teaching example · needs review" : "Needs review",
     generated,
     disposition: generated ? "family" : template ? "reagent-template" : "reference",
-    url: molecule ? `/molecules/${id}` : `/knowledge/${type}/${id}`
+    url: molecule ? `/molecules/${id}` : `/knowledge/${type}/${id}`,
+    // Enrich only the two curated cases, preserving public keys and review status.
+    ...spectroscopyCases.get(key)
   };
 }
 
