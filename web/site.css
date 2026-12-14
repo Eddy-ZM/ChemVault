@@ -98,6 +98,10 @@ dialog::backdrop{background:var(--cv-backdrop)}
 .dialog-body p:not(:empty){margin:0 0 18px}
 .dialog-body .actions,.dialog-body .search-box+*,.dialog-body form .btn{margin-top:16px}
 .file-field{justify-items:center;gap:14px!important;text-align:center;padding:22px 14px;border:1px dashed var(--field);border-radius:var(--cv-radius);background:var(--bg);margin:18px 0}
+.structure-next{border-top:var(--cv-rule);margin-top:20px;padding-top:14px}
+.structure-next [role=status]{color:var(--primary);font-weight:600}
+.dialog-body .structure-next p:not(:empty){margin-bottom:8px;font-size:.91rem}
+.structure-next a{font-weight:600}
 .file-field input{white-space:normal;cursor:pointer}
 #choose-record:not(:empty){margin-bottom:12px}
 

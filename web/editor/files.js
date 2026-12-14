@@ -2,25 +2,47 @@ import { parseFile, readStructure, exportStructure } from '../chem/index.js';
 import { encodeAttachment, importBackup, exportWorkspace, decodeAttachment } from '../vault/index.js';
 import { modal, $, download, errorMessage, updateStatus, onAction, notice } from '../ui/common.js';
 import { button, esc, icon } from '../ui/html.js';
+import { molecularTools, products } from '../../design/products.mjs';
 import { fromStructure } from './workspace.js';
+
+function studioLink() {
+  const {site,path,name}=molecularTools.studio;
+  const upload=path+'?mode=upload';
+  return `<a href="${esc(products[site].origin+upload)}" data-cv-link="${site}" data-cv-path="${esc(upload)}"
+    target="_blank" rel="noopener noreferrer">Open ${esc(name)} ${icon('arrow-up-right',15)}<span class="sr-only"> (new tab)</span></a>`;
+}
 
 export function exportOptions(workspace) {
   const extra=workspace.attachments.length-1;
+  const {dimension,unit}=workspace.structure;
+  const geometry=dimension===3?`3D coordinates (${esc(unit)})`:'2D coordinates (no distance unit)';
   const el=modal('Export workspace',`
     <p>This backup includes your view, notes, selections, measurements, annotations, sources and the original file${extra?' plus '+extra+' attachment'+(extra===1?'':'s'):''}.</p>
     ${button('workspace','Download workspace (.cvault)','download','primary full')}
     <hr><h3>Structure only</h3>
-    <p>Only the selected record and source coordinates are included. SDF preserves record fields. Neither format carries your workspace edits.</p>
+    <p>Both files keep the selected record’s ${geometry} and bonds. SDF also keeps its data fields. Neither carries workspace notes, labels, measurements, selections or source links.</p>
     <div class="actions">${button('mol','Download MOL','file-down')}${button('sdf','Download SDF','file-down')}</div>
+    <div class="structure-next">
+      <p role="status" class="small">To continue in another tool, download a structure first.</p>
+      <p>${studioLink()}, select <strong>Choose File</strong> and then <strong>Load File</strong>. The link opens a new tab without sending your file.</p>
+    </div>
     <p role="alert" class="error"></p>`);
   const base=workspace.title.trim().slice(0,90)||'ChemVault';
   const finish=(ext,data)=>{
-    download(base+'.'+ext,data);
-    el.close();
-    notice('Download requested. Keep the file somewhere safe.');
+    const name=base+'.'+ext;
+    download(name,data);
+    if (ext==='cvault') {
+      el.close();
+      notice('Backup requested. To restore it, open the .cvault file in Workbench.');
+    } else {
+      const status=$('.structure-next [role=status]',el);
+      status.textContent='Download requested for '+name+'. Select that file in the next tool.';
+      status.scrollIntoView({block:'nearest'});
+    }
   };
   for (const format of ['workspace','mol','sdf']) {
     $('[data-action="'+format+'"]',el).onclick=()=>{
+      $('[role=alert]',el).textContent='';
       try {
         if (format==='workspace') finish('cvault',exportWorkspace(workspace));
         else finish(format,exportStructure(workspace.structure,format));
@@ -31,10 +53,11 @@ export function exportOptions(workspace) {
 
 export function openFile({ backupOnly=false, onOpen, onRestore }) {
   const el=modal(backupOnly?'Import backup':'Open a file',`
-    <p>Files stay in this browser. ${backupOnly?'Choose a workspace or full vault backup.':'Choose a structure or a ChemVault backup.'}</p>
+    <p>${backupOnly?'Restore a workspace or a full vault backup in this browser.':'A .cvault backup restores saved work. MOL or SDF starts a new workspace from the structure. Files open locally.'}</p>
     <label class="file-field">${icon('file-up',26)}<strong>${backupOnly?'ChemVault backup':'MOL, SDF or ChemVault backup'}</strong>
     <input type="file" id="local-file" accept="${backupOnly?'.cvault':'.mol,.sdf,.cvault'}" /></label>
     <p class="small">${backupOnly?'':'V2000 · 2 MiB · up to 100 records and 500 atoms per record. '}Backups up to 64 MiB. Existing workspaces are kept.</p>
+    ${backupOnly?'':`<p class="small">Have an XYZ, PDB or CIF file? ${studioLink()} to view it. Choose the file there.</p>`}
     <div id="choose-record"></div>
     <p role="status" class="small"></p>
     <div class="actions end">${button('cancel','Cancel')}${button('read',backupOnly?'Import backup':'Open file','folder-open','primary','disabled')}</div>`);

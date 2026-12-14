@@ -43,7 +43,7 @@ body[data-page=home]{background:var(--surface)}
 .study li+li{margin-top:12px}
 .study li::marker{color:var(--muted);font-variant-numeric:tabular-nums}
 .chair{text-align:center}
-.chair svg{display:block;width:min(100%,490px);margin:auto}
+.chair>svg{display:block;width:min(100%,490px);margin:auto}
 .chair line{stroke:var(--text);stroke-width:5;stroke-linecap:round}
 .chair line.measure{stroke:var(--primary);stroke-width:9}
 .chair line.hydrogen{stroke-width:3}
