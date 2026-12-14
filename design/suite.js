@@ -1,4 +1,4 @@
-import { products, sections, version } from './products.mjs';
+import { molecularTools, products, sections, version } from './products.mjs';
 
 const assets = new URL('.', document.currentScript.src);
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
@@ -9,7 +9,9 @@ function productURL(key, path = '/') {
   if (local) {
     base.protocol = location.protocol;
     base.hostname = location.hostname;
-    base.port = String(products[key].port);
+    // Keep a second, isolated preview of the same suite on 8890–8900.
+    const offset = Number(location.port) >= 8890 && Number(location.port) <= 8900 ? 100 : 0;
+    base.port = String(products[key].port + offset);
     if (document.querySelector('cv-products')?.getAttribute('site') === key) base.port = location.port;
   }
   // Public links may contain a fragment/query but never change the chosen origin.
@@ -65,10 +67,10 @@ class SuiteElement extends HTMLElement {
   render() {
     const site = this.getAttribute('site');
     if (!isSite(site)) return;
-    const zh = (this.lang || document.documentElement.lang).startsWith('zh');
+    const zh = (this.lang || document.documentElement.lang).toLowerCase().startsWith('zh');
     const sheet = element('link');
     sheet.rel = 'stylesheet';
-    sheet.href = new URL('shell.css', assets);
+    sheet.href = new URL('shell.css?v='+version, assets);
     this.setAttribute('data-cv-pending','');
     sheet.onload = sheet.onerror = () => {
       if (sheet.isConnected) this.removeAttribute('data-cv-pending');
@@ -77,6 +79,48 @@ class SuiteElement extends HTMLElement {
     this.controls(this.shadowRoot, site, zh);
   }
 }
+
+function languages(zh) {
+  const toggle = action('English / 中文 · ' + (zh ? '语言入口' : 'Language options'),'language-toggle');
+  toggle.append(element('span','English / 中文'));
+  toggle.setAttribute('aria-expanded','false');
+  const links = element('section');
+  links.id = 'languages';
+  toggle.setAttribute('aria-controls',links.id);
+  links.hidden = true;
+  links.append(element('p',zh
+    ? '当前界面为中文。以下链接前往各站首页，未翻译的页面保留原文。'
+    : 'This interface is in English. These links open separate home pages. Untranslated pages keep their original language.'));
+  for (const [key,lang,label] of [['main','en','English home'],['zh','zh-CN','中文首页'],['docs','zh-CN','中文文档']]) {
+    const link = element('a',label);
+    link.lang = link.hreflang = lang;
+    link.href = productURL(key);
+    links.append(link);
+  }
+  toggle.addEventListener('click',()=>{
+    links.hidden = !links.hidden;
+    toggle.setAttribute('aria-expanded',String(!links.hidden));
+    links.parentElement.scrollTop = 0;
+  });
+  return {toggle,links};
+}
+
+function taskLinks(zh) {
+  const section = element('section');
+  section.className = 'molecular-tools';
+  section.append(element('h3',zh ? '分子工具' : 'Molecular tools'));
+  for (const [key,tool] of Object.entries(molecularTools)) {
+    const link = element('a');
+    link.dataset.tool = key;
+    link.href = productURL(tool.site,tool.path);
+    const name = element('strong',tool.name);
+    name.lang = 'en';
+    link.append(name,element('span',zh ? tool.zh : tool.task));
+    section.append(link);
+  }
+  return section;
+}
+
 class Products extends SuiteElement {
   controls(root, site, zh) {
     const label = key => products[key][zh ? 'zh' : 'label'];
@@ -106,7 +150,8 @@ class Products extends SuiteElement {
       const close = action(zh ? '关闭' : 'Close', 'tool');
       close.append(icon('close'));
       close.autofocus = true;
-      header.append(heading,close);
+      const {toggle,links} = languages(zh);
+      header.append(heading,toggle,close);
       const nav = element('nav');
       nav.setAttribute('aria-label',title);
       for (const [en,cn,keys] of sections) {
@@ -123,7 +168,7 @@ class Products extends SuiteElement {
         }
         nav.append(group);
       }
-      dialog.append(header,nav);
+      dialog.append(header,links,nav,taskLinks(zh));
       root.append(dialog);
       close.addEventListener('click', () => dialog.close());
       dialog.addEventListener('click', e => {
