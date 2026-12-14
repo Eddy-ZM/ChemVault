@@ -1,6 +1,10 @@
 import { molecularTools, products, sections, version } from './products.mjs';
 
-const assets = new URL('.', document.currentScript.src);
+const script = new URL(document.currentScript.src);
+const assets = new URL('.', script);
+const release = script.searchParams.get('v');
+const style = new URL('shell.css', assets);
+if (/^[0-9a-f]{12}$/.test(release)) style.searchParams.set('v',release);
 const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
 const isSite = key => Object.hasOwn(products, key);
 function productURL(key, path = '/') {
@@ -70,7 +74,7 @@ class SuiteElement extends HTMLElement {
     const zh = (this.lang || document.documentElement.lang).toLowerCase().startsWith('zh');
     const sheet = element('link');
     sheet.rel = 'stylesheet';
-    sheet.href = new URL('shell.css?v='+version, assets);
+    sheet.href = style.href;
     this.setAttribute('data-cv-pending','');
     sheet.onload = sheet.onerror = () => {
       if (sheet.isConnected) this.removeAttribute('data-cv-pending');

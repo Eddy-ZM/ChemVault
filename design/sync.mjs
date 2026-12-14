@@ -21,6 +21,31 @@ const targets = {
   zh: 'zh-ChemVault'
 };
 
+// These custom domains also cache stable script and stylesheet paths. Update
+// only literal public asset references and keep app-owned routing untouched.
+// User Center already publishes the shell inside a content-addressed directory.
+const references = {
+  docs:['astro.config.mjs','src/pages/404.astro'],
+  files:['src/components/FilesLayout.astro'],
+  download:['src/layouts/BaseLayout.astro'],
+  forms:['src/layouts/BaseLayout.astro'],
+  lab:['index.html'],
+  model:['src/app/layout.tsx','src/components/layout/Header.tsx']
+};
+async function updateReferences(key,root,digest,check) {
+  for (const entry of references[key] || []) {
+    const file=resolve(root,'..',entry);
+    const before=await readFile(file,'utf8');
+    let seen=false;
+    const after=before.replace(/(["'])(\/cv\/(?:suite\.js|shell\.css|design\.css))(?:\?v=[a-f0-9]{12})?\1/g,
+      (_,quote,url)=>{ seen=true; return quote+url+'?v='+digest+quote; });
+    if (!seen) throw new Error('Review missing shell reference in '+file);
+    if (after===before) continue;
+    if (check) throw new Error('Stale shell reference in '+file);
+    await writeFile(file,after);
+  }
+}
+
 async function compile() {
   const { outputFiles } = await build({
     entryPoints:[resolve(source,'suite.js')], write:false, platform:'browser', target:'es2022',
@@ -80,11 +105,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     throw new Error('Usage: node design/sync.mjs --pin or --check|--write all|'+Object.keys(targets).join(' '));
   }
   const files = await compile();
-  if (!JSON.parse(files.get('version.json')).sourceCommit) throw new Error('Update version, commit sources, then use --pin.');
+  const manifest=JSON.parse(files.get('version.json'));
+  if (!manifest.sourceCommit) throw new Error('Update version, commit sources, then use --pin.');
+  const digest=manifest.sha256.slice(0,12);
   for (const key of selected) {
     const root = resolve(source,'../..',targets[key]);
     await readFile(resolve(root,key === 'zh' ? 'package.json' : '../package.json'));
     await emitDesign(resolve(root,'cv'),mode === '--check',files);
-    console.log(mode, key, version, JSON.parse(files.get('version.json')).sha256.slice(0,12));
+    await updateReferences(key,root,digest,mode==='--check');
+    console.log(mode, key, version, digest);
   }
 }
