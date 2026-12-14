@@ -1,3 +1,4 @@
+import { workerURL } from '../worker-url.js';
 import { cancelled, getRows, stores, update } from './database.js';
 import { crc32 } from './checksum.js';
 import { check, checkEnvelope, limits, VaultError } from './schema.js';
@@ -56,7 +57,7 @@ function runWorker(message, signal) {
     const cancel = () => finish(cancelled());
     const unavailable = () => finish(new WorkerUnavailable('The backup reader could not start. Reload and retry.'));
     try {
-      worker = new Worker('/v1/vault/worker.js', { type: 'module' });
+      worker = new Worker(workerURL('vault'), { type: 'module' });
       signal?.addEventListener('abort', cancel, { once: true });
       timer = setTimeout(() => finish(new VaultError('Processing the backup took over 60 seconds. No records changed.')), 60000);
       worker.onerror = event => {

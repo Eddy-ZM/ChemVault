@@ -112,8 +112,8 @@ async function measure(page, route, ready, cold) {
   const dependencies = {
     editor: scripts.some(r => /\/assets\/editor-/.test(r.url)),
     webgl: scripts.some(r => /\/assets\/gl-/.test(r.url)),
-    chemistryWorker: scripts.some(r => r.url.endsWith('/chem/worker.js')),
-    searchWorker: scripts.some(r => r.url.endsWith('/catalog/worker.js')),
+    chemistryWorker: scripts.some(r => new URL(r.url).pathname.endsWith('/chem/worker.js')),
+    searchWorker: scripts.some(r => new URL(r.url).pathname.endsWith('/catalog/worker.js')),
     fullIndex: resources.some(r => r.url.endsWith('/catalog.json')),
     largeJs: scripts.filter(r => r.decoded >= 100_000).map(r => new URL(r.url).pathname),
   };

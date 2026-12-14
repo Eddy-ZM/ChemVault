@@ -212,6 +212,10 @@ try {
   inventory();
   for (const name of ['_headers','_redirects','v1/app.js','v1/site.css','v1/editor.css',
     'v1/catalog/worker.js','v1/chem/worker.js','v1/vault/worker.js']) check(read(name).length>0,'missing runtime file',name);
+  const {version}=json('cv/version.json');
+  const modules=[...files].filter(n=>n.startsWith('v1/assets/')&&n.endsWith('.js'));
+  check(modules.length>0,'missing split modules','v1/assets');
+  for(const name of modules) check(name.startsWith('v1/assets/'+version+'-'),'wrong release for module',name);
   await inspectCatalog();
   inspectRoutes();
   inspectSitemap();

@@ -1,3 +1,4 @@
+import { workerURL } from '../worker-url.js';
 import { $, $$, onAction, errorMessage, fmt, updateStatus } from './common.js';
 import { icon, button, esc, formula } from './html.js';
 import { rowsMarkup, size } from '../pages/browse.js';
@@ -86,7 +87,7 @@ export function startBrowse(root,kind) {
     list.setAttribute('aria-busy','true');
     pager.innerHTML='';
     try {
-      worker ||= new Worker('/v1/catalog/worker.js',{type:'module'});
+      worker ||= new Worker(workerURL('catalog'),{type:'module'});
       worker.onmessage=({data})=>{
         if (data.sequence!==sequence || data.sequence!==id) return;
         clearTimeout(timer);

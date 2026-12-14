@@ -104,7 +104,7 @@ async function verifyBrowser(engine) {
     if (engine === chromium) {
       // Simulate a worker that starts but never returns data. Exercise the real
       // deadline in a browser independently of the unit-test mock timer.
-      await page.route('**/v1/chem/worker.js', route => route.fulfill({
+      await page.route(/\/v1\/chem\/worker\.js\?v=\d+\.\d+\.\d+$/, route => route.fulfill({
         contentType: 'text/javascript', body: 'self.onmessage = () => {};',
       }), { times: 1 });
       const timeout = await page.evaluate(async (text) => {

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { emitDesign } from '../design/sync.mjs';
+import { version as designVersion } from '../design/products.mjs';
 import { migrate } from './catalog/migrate.mjs';
 import { makeIndex } from './catalog/search.js';
 import { LEGACY_PAGES } from './catalog/legacy.js';
@@ -36,7 +37,10 @@ function sprite() {
 export async function bundle(out) {
   await build({
     entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js','web/site.css','web/editor.css','web/secondary.css'],
-    outdir:path.join(out,'v1'),outbase:'web',chunkNames:'assets/[name]-[hash]',assetNames:'assets/[name]-[hash]',
+    outdir:path.join(out,'v1'),outbase:'web',
+    // A cached miss for a shared module must not follow it into a new shell release.
+    // Keep the content hash for updates within that release.
+    chunkNames:`assets/${designVersion}-[name]-[hash]`,assetNames:'assets/[name]-[hash]',
     format:'esm',target:['es2022'],bundle:true,splitting:true,minify:true,legalComments:'eof',
     external:['/assets/*'],
   });

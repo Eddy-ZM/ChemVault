@@ -1,3 +1,4 @@
+import { workerURL } from '../worker-url.js';
 import { LIMITS, StructureError, fileFormat } from './limits.js';
 
 export { LIMITS };
@@ -31,7 +32,7 @@ function runWorker(file, index, signal) {
     const cancel = () => finish(new DOMException('Structure import cancelled.', 'AbortError'));
     const unavailable = () => finish(new StructureError('The structure reader could not start. Check the connection and retry.'));
     try {
-      worker = new Worker('/v1/chem/worker.js', { type: 'module' });
+      worker = new Worker(workerURL('chem'), { type: 'module' });
       signal?.addEventListener('abort', cancel, { once: true });
       timer = setTimeout(() => finish(new StructureError(
         'Structure reading took over 15 seconds. Try a smaller file or retry.',
