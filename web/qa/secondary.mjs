@@ -33,7 +33,8 @@ function previewLink(href) {
   const product=Object.values(products).find(p=>p.origin===url.origin);
   if (!product) return href;
   const destination=new URL(baseURL);
-  destination.port=product.port+(Number(destination.port)===8890?100:0);
+  const suiteOffset=Number(destination.port)-products.main.port;
+  destination.port=product.port+([100,200].includes(suiteOffset)?suiteOffset:0);
   return new URL(url.pathname+url.search+url.hash,destination).href;
 }
 const launch = {
