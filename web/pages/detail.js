@@ -7,11 +7,13 @@ export function bookmark() {
   return button('favorite','Save','bookmark','', 'disabled aria-pressed="false" aria-label="Save to favorites"');
 }
 function sourceList(record) {
+  if (!record.sources.length) return `<p class="source-note" id="sources">${esc(record.provenance)} · No external reference supplied.</p>`;
   return `<section class="sources" id="sources"><h2>Sources</h2>
-    ${record.provenance?`<p>${esc(record.provenance)} · ${esc(record.status)}</p>`:''}
-    ${record.sources.length?`<ol>${record.sources.map(l=>`<li>${linkToSource(l)}</li>`).join('')}</ol>`:'<p>No traceable external reference is attached to this record.</p>'}
+    ${record.provenance?`<p>${esc(record.provenance)}</p>`:''}
+    <ol>${record.sources.map((source,i)=>`<li id="source-${i+1}" tabindex="-1">${linkToSource(source)}</li>`).join('')}</ol>
   </section>`;
 }
+
 const trail = (parent,label,type) => `<nav class="trail" aria-label="Breadcrumb"><a href="${parent}">${label}</a>${icon('chevron-right',15)}<span>${esc(type)}</span></nav>`;
 const status = r=>`<span class="status">${esc(r.status)}</span>`;
 const linkedModel = (model,guide=false)=>`<a class="btn primary" href="${esc(workbenchURL(model,guide))}">Open in Workbench ${icon('arrow-up-right')}</a>`;
@@ -44,36 +46,84 @@ function guideCard(model) {
     <figcaption>PubChem CID 8078 · Generated conformer ${chair.conformer}. The workspace includes labels for H7 and H8.</figcaption></figure>`;
 }
 
-export function knowledge(r,model) {
-  const related = r.article?model.url:(r.type==='reagent' && ['water','cyclohexane'].includes(r.id)?'/molecules/'+r.id:'');
-  const hasBody=r.sections.length>0;
-  const content=`${trail('/knowledge','Knowledge',r.typeLabel)}
+function cited(text) {
+  return esc(text).replace(/\[(\d+(?:, \d+)*)\]/g,(_,refs)=>
+    `<span class="citations">[${refs.split(', ').map(n=>`<a href="#source-${n}" aria-label="Source ${n}">${n}</a>`).join(', ')}]</span>`);
+}
+
+function evidence({conditions,table}) {
+  return `<p>${cited(conditions)}</p>
+    <table class="observations">
+      <caption>${cited(table.caption)}</caption>
+      <thead><tr>${table.columns.map(cell=>`<th scope="col">${esc(cell)}</th>`).join('')}</tr></thead>
+      <tbody>${table.rows.map(([method,...values])=>`<tr><th scope="row">${esc(method)}</th>
+        ${values.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>`;
+}
+
+function outline(r) {
+  return `<aside><details class="reader-group" open><summary>On this page</summary><nav aria-label="Contents">
+    <a href="#overview">Overview</a>
+    ${r.sections.map((section,i)=>`<a href="#section-${i}">${esc(section.title)}</a>`).join('')}
+    <a href="#sources">Sources</a>
+  </nav></details></aside>`;
+}
+
+function caseStatus(example) {
+  return `<aside class="case-checks" aria-label="Evidence and review">
+    <dl><dt>Evidence</dt><dd>${esc(example.caseStudy.kind)} · <a href="#sources">${example.sources.length} sources</a></dd>
+      <dt>Software check</dt><dd>${esc(example.buildCheck)}</dd>
+      <dt>Scientific review</dt><dd>Pending</dd></dl>
+  </aside>`;
+}
+
+function readingSections(r,example) {
+  const last=r.sections.length-1;
+  return r.sections.map((section,i)=>{
+    const body=example ? section.items.map(text=>`<p>${cited(text)}</p>`).join('') : paragraphs(section);
+    const next=example && i===last ? example.caseStudy.next : null;
+    return `<section id="section-${i}">
+      <h2>${esc(section.title)}</h2>${body}
+      ${example && i===0 ? evidence(example.caseStudy) : ''}
+      ${next?`<a class="text-link next-record" href="${esc(next.url)}">${esc(next.label)} ${icon('arrow-right',17)}</a>`:''}
+    </section>`;
+  }).join('');
+}
+
+export function knowledge(r,model,example) {
+  // The chair tutorial and worked cases have a reading sequence. A catalogue
+  // record is a lookup, even when it contains many individual property fields.
+  const tutorial=!!(r.article || example);
+  const reagentLink=r.type==='reagent' && ['water','cyclohexane'].includes(r.id);
+  const content=`<div class="${tutorial?'tutorial':'quick-record'}">
+  ${trail('/knowledge','Knowledge',r.typeLabel)}
   <div class="reader">
-    <aside><details class="reader-group" open><summary>On this page</summary><nav aria-label="Contents">
-      <a href="#overview">Overview</a>
-      ${r.sections.map((section,i)=>`<a href="#section-${i}">${esc(section.title)}</a>`).join('')}
-      <a href="#sources">Sources</a>
-    </nav></details></aside>
+    ${tutorial ? outline(r) : ''}
     <article>
       <header id="overview">
         <div class="kicker">${esc(r.topic||r.typeLabel)}</div>
         <h1>${esc(r.title)}</h1>
         <div class="meta">${status(r)} ${bookmark()}</div>
         <p class="lead">${esc(r.summary)}</p>
+        ${example?`<div class="case-input"><strong>${esc(example.caseStudy.clue)}</strong>
+          <a class="text-link" href="/v1/cases/${esc(r.id)}.json" download>${icon('file-down',17)} Download case (JSON)</a></div>`:''}
       </header>
       ${r.article?guideCard(model):''}
-      ${r.sections.map((section,i)=>`<section id="section-${i}"><h2>${esc(section.title)}</h2>${paragraphs(section)}</section>`).join('')}
-      ${!hasBody?'<p class="review-note">Only a catalogue description is available. Detailed guidance is awaiting review.</p>':''}
+      ${readingSections(r,example)}
+      ${!r.sections.length?'<p class="review-note">Only a catalogue description is available. Detailed guidance is awaiting review.</p>':''}
       ${r.type==='reagent'||r.type==='material'?chemicalWarning:''}
       ${sourceList(r)}
+      ${tutorial?'':`<nav class="record-actions" aria-label="Continue browsing">
+        ${reagentLink?`<a class="text-link" href="/molecules/${r.id}">${icon('box',17)} ${esc(r.title)} molecule</a>`:''}
+        <a class="text-link" href="/knowledge?type=${encodeURIComponent(r.type)}">Browse ${esc(r.typeLabel.toLowerCase())} records ${icon('arrow-right',16)}</a>
+      </nav>`}
     </article>
-    <aside><details open class="reader-group"><summary>Related material</summary>
-      ${related?`<a href="${related}">${icon('box',17)} ${r.article?'Cyclohexane':esc(r.title)} molecule</a>`:''}
-      ${r.article?'<a href="/knowledge/reagent/cyclohexane">Cyclohexane reagent record</a>':''}
-      <a href="/knowledge?type=${encodeURIComponent(r.type)}">Browse by record type ${icon('arrow-right',16)}</a>
-      <a href="/search?q=${encodeURIComponent(r.topic || r.title)}">Search this topic ${icon('arrow-right',16)}</a>
-    </details></aside>
-  </div>`;
+    ${example?caseStatus(example):''}
+    ${r.article?`<aside><details open class="reader-group"><summary>Related material</summary>
+      <a href="${esc(model.url)}">${icon('box',17)} Cyclohexane molecule</a>
+      <a href="/knowledge/reagent/cyclohexane">Cyclohexane reagent record</a>
+    </details></aside>`:''}
+  </div></div>`;
   return page({kind:'reading',title:r.title,path:r.url,description:r.summary,key:r.key,content});
 }
 

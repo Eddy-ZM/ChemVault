@@ -7,6 +7,7 @@ import { migrate } from './catalog/migrate.mjs';
 import { makeIndex } from './catalog/search.js';
 import { LEGACY_PAGES } from './catalog/legacy.js';
 import { buildLibrary } from './content/library.mjs';
+import { caseFile } from './content/case-file.mjs';
 import { verifyPins } from './content/pin.mjs';
 import { knowledge, molecule } from './pages/detail.js';
 import { page, editor, missing } from './pages/shell.js';
@@ -112,9 +113,12 @@ export async function buildProduct(out) {
       title:'Opening your record',description:'Find the updated location for this chemistry record.',
       content:`<div class="empty"><h1>Finding your record</h1><p role="status" class="loading">Looking up the original link…</p><a href="/search">Search the library</a></div>`}));
   }
+  const pages=new Set(records.map(r=>r.url));
   for (const r of records) {
     const model=models.get(r.moleculeKey || r.key);
-    const html=r.type==='compound'?molecule(r,model):knowledge(r,model);
+    const example=r.caseStudy ? caseFile(r,pages) : null;
+    if (example) write('v1/cases/'+r.id+'.json',JSON.stringify(example,null,2)+'\n');
+    const html=r.type==='compound'?molecule(r,model):knowledge(r,model,example);
     write(r.url.slice(1)+'.html',html);
   }
 }

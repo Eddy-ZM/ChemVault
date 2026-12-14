@@ -5,6 +5,8 @@ import { migrate } from "../web/catalog/migrate.mjs";
 import { makeIndex, search } from "../web/catalog/search.js";
 import { LEGACY_PAGES, resolveLegacy } from "../web/catalog/legacy.js";
 import { buildLibrary } from "../web/content/library.mjs";
+import { caseFile } from "../web/content/case-file.mjs";
+import { knowledge } from "../web/pages/detail.js";
 import { labelAtoms } from "../web/ui/html.js";
 import { checkFavorite } from "../web/vault/schema.js";
 
@@ -216,4 +218,38 @@ test("legacy records, apps, filters and aliases keep context without guessing mi
   for (const [from, to] of mappings) assert.equal(legacy(from), to, from);
   const fake = [{ key: "compound:a", url: "//example.org", type: "compound", id: "a" }];
   assert.equal(legacy("/record?type=compound&id=a", fake), "/search?q=compound%3Aa");
+});
+
+test("the case download, source targets and next record are checked before rendering", () => {
+  const pages = new Set(library.records.map(r => r.url));
+  const record = get("spectroscopy:halogen-isotope");
+  const file = caseFile(record, pages);
+  const html = knowledge(record, null, file);
+  assert(html.includes('/v1/cases/halogen-isotope.json" download'));
+  assert(html.includes(file.buildCheck));
+  assert(html.includes(file.caseStudy.next.url));
+  file.sources.forEach((source,i) => {
+    assert(html.includes('id="source-' + (i + 1) + '"'));
+    assert(html.includes('href="#source-' + (i + 1) + '"'));
+  });
+  for (const [edit, problem] of [
+    [r => r.caseStudy.table.rows[0].pop(), /data table/],
+    [r => r.sections[1].items.push("Missing source [500]"), /citation/],
+    [r => r.sources[0].url = "data:text/plain,untrusted", /references/],
+    [r => r.caseStudy.next.url = "/molecules/missing-target", /comparison/],
+  ]) {
+    const invalid = structuredClone(record);
+    edit(invalid);
+    assert.throws(() => caseFile(invalid, pages), problem);
+  }
+});
+
+test("short records keep their content and saved keys without an empty outline or evidence panel", () => {
+  const record = get("spectroscopy:aromatic-substitution-pattern");
+  const html = knowledge(record);
+  assert(html.includes('class="quick-record"'));
+  assert(!html.includes("On this page") && !html.includes("Related material") && !html.includes('<h2>Sources</h2>'));
+  assert(html.includes('data-key="' + record.key + '"') && html.includes("No external reference"));
+  record.sections.forEach((s,i) => assert(html.includes('id="section-' + i + '"')));
+  assert(knowledge(get("reagent:water")).includes('href="/molecules/water"'));
 });
