@@ -54,15 +54,16 @@ export async function buildProduct(out) {
   await Promise.all([bundle(out),emitDesign(path.join(out,'cv'))]);
   // The CDN caches even unversioned entry points. Use the actual output bytes
   // for each script/style and one shared digest for the shell and its preload.
-  const design=JSON.parse(fs.readFileSync(path.join(out,'cv/version.json'),'utf8'));
   const digests=new Map();
   function versioned(_,attr,file) {
-    if (!digests.has(file)) {
-      const hash=file.startsWith('cv/')?design.sha256:
-        createHash('sha256').update(fs.readFileSync(path.join(out,file))).digest('hex');
-      digests.set(file,hash.slice(0,12));
+    // Bind the switcher and both stylesheets to the exact release manifest,
+    // including its source revision. The shadow root reuses the same query.
+    const source=file.startsWith('cv/')?'cv/version.json':file;
+    if (!digests.has(source)) {
+      const hash=createHash('sha256').update(fs.readFileSync(path.join(out,source))).digest('hex');
+      digests.set(source,hash.slice(0,12));
     }
-    return `${attr}="/${file}?v=${digests.get(file)}"`;
+    return `${attr}="/${file}?v=${digests.get(source)}"`;
   }
   const made=new Set(), dirs=new Set();
   function write(name,data) {

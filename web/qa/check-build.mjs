@@ -65,7 +65,7 @@ const attributes=tag=>Object.fromEntries([...tag.matchAll(/\s([\w-]+)\s*=\s*(["'
 const resources=new Map();
 function resourceKey(file) {
   if (!resources.has(file)) {
-    const hash=file.startsWith('cv/')?json('cv/version.json').sha256:createHash('sha256').update(read(file)).digest('hex');
+    const hash=createHash('sha256').update(read(file.startsWith('cv/')?'cv/version.json':file)).digest('hex');
     resources.set(file,hash.slice(0,12));
   }
   return resources.get(file);
