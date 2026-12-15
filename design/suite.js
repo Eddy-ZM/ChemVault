@@ -1,5 +1,5 @@
-import { molecularTools, products, sections, version } from './products.mjs';
-import { languageTarget } from './language.mjs';
+import { molecularTools, products, productTasks, sections, version } from './products.mjs';
+import { helpTarget, languageTarget } from './language.mjs';
 
 const script = new URL(document.currentScript.src);
 const assets = new URL('.', script);
@@ -16,7 +16,7 @@ function productURL(key, path = '/') {
     base.hostname = location.hostname;
     // Keep preview cohorts on their own ports so their storage stays isolated.
     const port = Number(location.port);
-    const offset = [100,200].find(n=>port>=8790+n && port<=8800+n) || 0;
+    const offset = [100,200,250].find(n=>port>=8790+n && port<=8800+n) || 0;
     base.port = String(products[key].port + offset);
     if (document.querySelector('cv-products')?.getAttribute('site') === key) base.port = location.port;
   }
@@ -54,7 +54,7 @@ function icon(name, small) {
 }
 function action(label, kind, href) {
   const el = element(href ? 'a' : 'button');
-  if (href) el.href = href;
+  if (href) { el.href = href; el.rel = 'noreferrer'; }
   else el.type = 'button';
   el.className = kind;
   el.setAttribute('aria-label', label);
@@ -103,7 +103,7 @@ function languages(zh,site) {
     guide: ['The Chinese manual covers this exercise. Your browser workspace stays here.',
       '中文手册提供此练习的步骤。当前工作区保留在此浏览器。'],
     search: route?.omitted ?
-      ['Open the other catalogue without sharing this query.','只切换检索入口，不传递这次的检索词。'] :
+      ['Open the other catalogue without sharing this query. Use Back to return to your search.','只切换检索入口，不传递这次的检索词。可用浏览器后退回到本次结果。'] :
       ['Search the other catalogue. Additional filters stay here.','在英文站继续检索。其他筛选条件保留在本站。'],
     other: ['This page has no paired translation. Open a home page or the Chinese manual.',
       '当前页没有对应译文。可前往各站首页或查看中文手册。'],
@@ -132,7 +132,7 @@ function languages(zh,site) {
   for (const [key,lang,label] of [['main','en','English home'],['zh','zh-CN','中文首页'],['docs','zh-CN','中文文档']]) {
     const link = element('a',label);
     link.lang = link.hreflang = lang;
-    link.href = productURL(key);
+    link.href = key==='docs' ? productURL(key,helpTarget(site,new URL(location.href),products[site].help)) : productURL(key);
     link.rel = 'noreferrer';
     links.append(link);
   }
@@ -153,6 +153,7 @@ function taskLinks(zh) {
     const link = element('a');
     link.dataset.tool = key;
     link.href = productURL(tool.site,tool.path);
+    link.rel = 'noreferrer';
     const name = element('strong',tool.name);
     name.lang = 'en';
     link.append(name,element('span',zh ? tool.zh : tool.task));
@@ -198,8 +199,13 @@ class Products extends SuiteElement {
         const group = element('div');
         group.append(element('h3',zh ? cn : en));
         for (const key of keys) {
-          const a = element('a',label(key));
+          const a = element('a');
+          const detail = element('span',productTasks[key][zh?1:0]);
+          detail.className = 'task';
+          if (key === 'zh') detail.lang = 'zh-CN';
+          a.append(element('span',label(key)),detail);
           a.href = productURL(key);
+          a.rel = 'noreferrer';
           if (key === site) {
             a.setAttribute('aria-current','true');
             a.append(icon('check',true));
@@ -227,7 +233,14 @@ class Products extends SuiteElement {
 class Tools extends SuiteElement {
   controls(root, site, zh) {
     if (!this.hasAttribute('account-only')) {
-      const help = action(zh ? '帮助文档' : 'Help and documentation', 'tool', productURL('docs',products[site].help));
+      const getHelp = () => productURL('docs',helpTarget(site,new URL(location.href),products[site].help));
+      const help = action(zh ? '帮助文档（新标签页）' : 'Help and documentation (Chinese, new tab)', 'tool', getHelp());
+      help.target = '_blank';
+      // Some apps change routes without remounting their header.
+      const refresh = () => { help.href = getHelp(); };
+      help.addEventListener('focus',refresh);
+      help.addEventListener('pointerdown',refresh);
+      help.addEventListener('click',refresh);
       help.append(icon('help'));
       root.append(help);
     }

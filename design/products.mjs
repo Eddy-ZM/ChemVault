@@ -1,5 +1,5 @@
 // The destination is public navigation only. Authentication keeps its own return URL validation.
-export const version='2.2.0';
+export const version='2.3.0';
 const records = [
   ['main','ChemVault','主站','chemvault.science',8790,'chemvault-website','Public knowledge and a local workbench'],
   ['docs','Docs','文档','docs.chemvault.science',8791,'faq-troubleshooting','Public guides and reference material'],
@@ -21,6 +21,21 @@ export const sections=[
   ['Account & mail','账户与通信',['user','mail','notify']],
   ['Support','支持',['download','forms']]
 ];
+// Short task descriptions for the product switcher, including the difference
+// between online files, local models and the two sign-in destinations.
+export const productTasks = {
+  main: ['Explore models','查条目、测结构'],
+  docs: ['Read guides','阅读教程'],
+  zh: ['中文检索','查中文条目'],
+  files: ['Online files','管理在线文件'],
+  lab: ['Lab notebook','记录实验'],
+  model: ['Draw and export','绘制与导出结构'],
+  user: ['Manage sign-in','管理登录与账户'],
+  mail: ['Open a mailbox','进入邮箱'],
+  notify: ['Check updates','查看消息和更新'],
+  download: ['Get desktop apps','获取桌面应用'],
+  forms: ['Ask for help','求助与查询工单']
+};
 
 // Task destinations are separate from the site directory. Their file and storage
 // boundaries also drive the comparison on the main site and the cross-site checks.

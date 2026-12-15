@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { version } from './products.mjs';
@@ -30,11 +30,17 @@ const references = {
   download:['src/layouts/BaseLayout.astro'],
   forms:['src/layouts/BaseLayout.astro'],
   lab:['index.html'],
-  model:['src/app/layout.tsx','src/components/layout/Header.tsx']
+  model:['src/app/layout.tsx','src/components/layout/Header.tsx'],
+  mail:['index.html'],
+  notify:['src/app/layout.tsx']
 };
 async function updateReferences(key,root,digest,check) {
-  for (const entry of references[key] || []) {
-    const file=resolve(root,'..',entry);
+  const sourceDir=key==='zh'?root:resolve(root,'..');
+  const entries=key==='zh'
+    ? ['404.html','index.html',...(await readdir(resolve(root,'pages'))).filter(n=>n.endsWith('.html')).map(n=>'pages/'+n)]
+    : references[key] || [];
+  for (const entry of entries) {
+    const file=resolve(sourceDir,entry);
     const before=await readFile(file,'utf8');
     let seen=false;
     const after=before.replace(/(["'])(\/cv\/(?:suite\.js|shell\.css|design\.css))(?:\?v=[a-f0-9]{12})?\1/g,
