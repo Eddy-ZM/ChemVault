@@ -169,6 +169,10 @@
   function wireLeadForms() {
     $$("[data-lead-form]").forEach((form) => {
       ensureLeadHoneypot(form);
+      // A lost response can follow a successful insert. Only the same request
+      // in this tab can reuse its key. Never persist a copy of the form.
+      let retry;
+      form.addEventListener("reset", () => { retry = undefined; });
       form.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (form.dataset.submitting === "true") return;
@@ -204,20 +208,23 @@
         }
         setStatus(status, "Submitting...", "pending");
         try {
+          const body = JSON.stringify({
+            ...payload,
+            type,
+            consent: Boolean(consentBox?.checked),
+            subscribe: leadSubscribes(form, type),
+            formId: form.dataset.formId || form.id || `${type}-lead-form`,
+            source: location.origin + location.pathname,
+            page: location.pathname
+          });
+          const fingerprint = String(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body))));
+          if (retry?.fingerprint !== fingerprint) retry = { fingerprint, key: crypto.randomUUID() };
           const response = await fetch("/api/leads", {
             method: "POST",
             signal: AbortSignal.timeout(20000),
             referrerPolicy: "no-referrer",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              ...payload,
-              type,
-              consent: Boolean(consentBox?.checked),
-              subscribe: leadSubscribes(form, type),
-              formId: form.dataset.formId || form.id || `${type}-lead-form`,
-              source: location.origin + location.pathname,
-              page: location.pathname
-            })
+            headers: { "content-type": "application/json", "Idempotency-Key": retry.key },
+            body
           });
           const result = await response.json().catch(() => ({}));
           if (!response.ok || result?.ok !== true || result.submitted !== true || result.stored !== true ||
@@ -228,6 +235,7 @@
             setStatus(status, `We could not confirm receipt. Your entries are still in this tab. ${advice}`, "error");
             return;
           }
+          retry = undefined;
           const changed = submitted !== JSON.stringify(formPayload(form));
           if (!changed) form.reset();
           setStatus(status, `Request received. Keep reference ${result.lead.id}. ${changed ? "New edits are still here and were not sent." : "Access requires review."}`, "success");
@@ -710,7 +718,7 @@
   function leadSubscribes(form, type) {
     const explicit = form.querySelector("input[name='subscribe']");
     if (explicit) return explicit.checked;
-    return type === "newsletter" || /newsletter|updates|subscribe/i.test(form.dataset.leadType || form.dataset.formId || "");
+    return type === "newsletter";
   }
 
   function eventNameForLead(type) {
