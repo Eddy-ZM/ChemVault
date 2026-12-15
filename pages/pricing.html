@@ -33,7 +33,7 @@
   <script src="../scripts/motion.js?v=20260705a" defer></script>
   <script src="../scripts/site-shell.js?v=20260716a" defer></script>
   <script src="../scripts/commercial-config.js?v=20260713a" defer></script>
-  <script src="../scripts/commercial-ui.js?v=20260716a" defer></script>
+  <script src="../scripts/commercial-ui.js?v=20261215a" defer></script>
 </head>
 <body class="page-shell" data-boot-label="Pricing">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -73,16 +73,17 @@
       <div class="container page-hero-grid">
         <div>
           <p class="eyebrow">private beta access</p>
-          <h1>Evaluate the ChemVault research workbench.</h1>
-          <p>ChemVault is validating its core research workflow with invited users. Public self-serve payment is not available; access and team pilots are reviewed individually.</p>
+          <h1>Access to ChemVault</h1>
+          <p>Search the catalogue and save workspaces in your browser without signing in. We review requests for private beta access and team pilots individually.</p>
           <div class="hero-actions">
-            <a class="academic-button primary" href="#enterprise-lead">Request beta access</a>
+            <a class="academic-button primary" href="#enterprise-lead">Request a team pilot</a>
+            <a class="academic-button ghost-on-light" href="#paper-waitlist">AI Paper Search waitlist</a>
             <a class="academic-button ghost-on-light" href="#access-model">View access model</a>
           </div>
         </div>
         <aside class="cv-hero-metrics" aria-label="ChemVault commercial positioning">
           <div><span>Users</span><strong>Individuals, labs, teams, institutions</strong></div>
-          <div><span>Core workflow</span><strong>Compounds, files, modeling, papers</strong></div>
+          <div><span>Core workflow</span><strong>Search, measure, save and export</strong></div>
           <div><span>Availability</span><strong>Invitation and pilot review</strong></div>
           <div><span>Payment</span><strong>Not enabled</strong></div>
         </aside>
@@ -94,12 +95,12 @@
         <div class="cv-section-header">
           <div>
             <p class="eyebrow">access model</p>
-            <h2>Validate value before packaging.</h2>
+            <h2>Public tools and pilot access</h2>
           </div>
-          <p>Free, Pro, Team/Lab, and Enterprise are research concepts, not purchasable plans. Packaging and quotas will be set after activation and retention baselines exist.</p>
+          <p>Free, Pro, Team/Lab, and Enterprise are proposed plans. There is no self-service checkout. Access to private services and storage limits depend on your account.</p>
         </div>
         <div class="cv-card-grid">
-          <article class="cv-feature-panel"><h3>Individual beta</h3><p>Core compound discovery and invited workflow evaluation for individual researchers.</p></article>
+          <article class="cv-feature-panel"><h3>Individual beta</h3><p>Try public examples now. Request an invitation to evaluate features in private beta.</p></article>
           <article class="cv-feature-panel"><h3>Lab pilot</h3><p>Time-boxed evaluation of Files, Lab and controlled collaboration with an agreed success measure.</p></article>
           <article class="cv-feature-panel"><h3>Institution discovery</h3><p>Security, lifecycle, identity and deployment requirements are assessed before any commercial proposal.</p></article>
         </div>
@@ -118,7 +119,7 @@
         <div class="cv-card-grid">
           <article class="cv-feature-panel"><h3>Human-reviewed onboarding</h3><p>We confirm the workflow, data sensitivity and expected outcome before enabling a pilot.</p></article>
           <article class="cv-feature-panel"><h3>No public checkout</h3><p>No payment is collected from this page and no unavailable paid feature is represented as purchasable.</p></article>
-          <article class="cv-feature-panel"><h3>Measured progression</h3><p>Packaging follows evidence from successful analysis, export, reliability and return usage.</p></article>
+          <article class="cv-feature-panel"><h3>Confirm your request</h3><p>Keep the reference shown after a successful submission. A request does not activate a service or start a paid subscription.</p></article>
         </div>
       </div>
     </section>
@@ -128,9 +129,9 @@
         <div class="cv-section-header">
           <div>
             <p class="eyebrow">module access</p>
-            <h2>One platform, multiple research modules.</h2>
+            <h2>Which services can I use?</h2>
           </div>
-          <p>Each product module has a shared route, status, access level, and CTA label. Future sub-sites can consume the same contract.</p>
+          <p>Open a service below to use it or check access. Public tools work without a paid plan.</p>
         </div>
         <div data-render="module-access"></div>
       </div>
@@ -141,7 +142,7 @@
         <div class="cv-lead-panel" id="enterprise-lead">
           <span class="section-kicker">Enterprise / institution</span>
           <h2>Talk to us about lab, company, or institution workflows.</h2>
-          <p>Use this form to request a Team/Lab pilot or discuss security, onboarding, API, SSO/SAML, and institution-wide requirements.</p>
+          <p>Use this form to request a Team/Lab pilot or discuss service requirements. Omit confidential research, passwords and private files.</p>
           <form data-lead-form data-lead-type="enterprise" data-form-id="pricing-enterprise-lead" class="cv-lead-form">
             <label class="cv-honeypot" aria-hidden="true">Website <input name="website" autocomplete="off" tabindex="-1" /></label>
             <div class="cv-form-grid">
@@ -164,20 +165,20 @@
             </fieldset>
             <label>Use case or message <textarea name="message" placeholder="Tell us what your lab, course, company, or institution needs."></textarea></label>
             <label class="cv-check-row"><input type="checkbox" name="consent" required /> I agree to be contacted about ChemVault commercial workflows.</label>
-            <div class="cv-form-actions"><button class="academic-button dark" type="submit">Contact Sales</button><span class="cv-form-status" data-form-status aria-live="polite"></span></div>
+            <div class="cv-form-actions"><button class="academic-button dark" type="submit">Send pilot request</button><span class="cv-form-status" data-form-status aria-live="polite"></span></div>
           </form>
         </div>
-        <div class="cv-lead-panel">
-          <span class="section-kicker">Newsletter / AI beta</span>
-          <h2>Get early access to AI paper organization.</h2>
-          <p>Join the list for research workflow updates, compound search releases, and the AI Paper Search beta.</p>
+        <div class="cv-lead-panel" id="paper-waitlist">
+          <span class="section-kicker">AI Paper Search</span>
+          <h2>Join the waiting list</h2>
+          <p>Tell us which task you want to try. We will review your request before inviting you.</p>
           <form data-lead-form data-lead-type="ai_beta" data-form-id="pricing-ai-beta" class="cv-lead-form">
             <label class="cv-honeypot" aria-hidden="true">Website <input name="website" autocomplete="off" tabindex="-1" /></label>
             <label>Email <input name="email" type="email" autocomplete="email" required /></label>
             <label>Role <select name="role"><option>Researcher</option><option>Student</option><option>Lab manager</option><option>Developer</option><option>Institution buyer</option></select></label>
             <label>Interest area <select name="interestArea"><option>AI paper search</option><option>Compound search</option><option>Molecular modeling</option><option>File library</option><option>Team plan</option></select></label>
-            <label class="cv-check-row"><input type="checkbox" name="consent" required /> Send me ChemVault updates and beta access emails.</label>
-            <div class="cv-form-actions"><button class="academic-button primary" type="submit">Join early access</button><span class="cv-form-status" data-form-status aria-live="polite"></span></div>
+            <label class="cv-check-row"><input type="checkbox" name="consent" required /> I agree to be contacted about this early access request.</label>
+            <div class="cv-form-actions"><button class="academic-button primary" type="submit">Join the waiting list</button><span class="cv-form-status" data-form-status aria-live="polite"></span></div>
           </form>
         </div>
       </div>
@@ -193,7 +194,7 @@
           <p>The current access model is intentionally conservative and does not represent unavailable capabilities as purchasable.</p>
         </div>
         <div class="cv-card-grid">
-          <article class="cv-feature-panel"><h3>Is payment live?</h3><p>No. This page does not offer checkout or collect payment. Commercial packaging will follow validated usage and lifecycle readiness.</p></article>
+          <article class="cv-feature-panel"><h3>Is payment live?</h3><p>No. You can submit a request without entering payment details.</p></article>
           <article class="cv-feature-panel"><h3>Is AI Paper Search live?</h3><p>It is an early-access preview. Availability and plan limits are shown explicitly, and the product does not fabricate paper data.</p></article>
           <article class="cv-feature-panel"><h3>Can teams use shared workspaces?</h3><p>Team pilots are scoped individually while authenticated organization data and shared-workspace controls are validated.</p></article>
           <article class="cv-feature-panel"><h3>How are permissions enforced?</h3><p>Protected actions require server-side identity and resource authorization; beta labels in the interface do not grant access by themselves.</p></article>

@@ -27,7 +27,7 @@ test("commercial pages expose honest beta access and workflow surfaces", () => {
   assert.doesNotMatch(read("pages/pricing.html"), /data-render="pricing-cards"/, "pricing does not render unavailable checkout plans");
 
   assertIncludes("pages/dashboard.html", [
-    [/Current plan/i, "shows current plan"],
+    [/Account status/i, "shows account access without promising a paid plan"],
     [/data-render="dashboard"/, "renders dashboard blocks from shared UI"],
     [/usage|quota/i, "contains usage or quota language"],
     [/data-render="app-modules"/, "contains module entry renderer"]
@@ -60,7 +60,7 @@ test("commercial pages expose honest beta access and workflow surfaces", () => {
     [/viewer/i, "contains viewer language"],
     [/local engines/i, "separates local engine capability"],
     [/data-feature-key="modeling\.cloud_quantum"/, "gates optional cloud quantum capacity"],
-    [/20 cloud quantum jobs per day/i, "publishes the Pro daily cloud allowance"]
+    [/Capacity depends on your account/i, "uses the verified account rather than an advertised cloud quota"]
   ]);
   assert.doesNotMatch(read("pages/molecular-modeling.html"), /backend exists|No scientific output is generated|data-feature-key="modeling\.advanced"/i, "modeling page does not describe shipped local functionality as an unavailable placeholder");
 
@@ -112,9 +112,20 @@ test("commercial plan scripts use the current cache key on every product entry",
   ]) {
     const html = read(page);
     assert.match(html, /commercial-config\.js\?v=20260713a/, `${page} loads the current plan configuration`);
-    assert.match(html, /commercial-ui\.js\?v=20260716a/, `${page} loads the authoritative-plan UI`);
+    assert.match(html, /commercial-ui\.js\?v=20261215a/, `${page} loads the access and request UI`);
     assert.doesNotMatch(html, /commercial-(?:config|ui)\.js\?v=20260705b/, `${page} does not retain the stale browser-plan bundle`);
   }
+});
+
+test("access pages separate public tasks, private services and pilot requests", () => {
+  const ui = read("scripts/commercial-ui.js");
+  for (const page of ["dashboard", "file-library", "molecular-modeling", "pricing"]) {
+    assert.doesNotMatch(read(`pages/${page}.html`), /Upgrade (storage|plan|to Pro)|200-job|10 GB|20 cloud quantum jobs/i);
+  }
+  assert.match(ui, /Mailbox required/);
+  assert.match(ui, /Waitlist only/);
+  assert.doesNotMatch(ui, /chemvault-local-leads|source: location\.href/);
+  assert.match(ui, /result\.stored !== true/);
 });
 
 test("home is a focused institutional promotion surface", () => {
@@ -145,7 +156,8 @@ test("commercial modules keep real service routes while home remains product-neu
   assert.doesNotMatch(ui, /function teamWorkspaceMarkup/, "dashboard removes the simulated Teams implementation");
   assert.doesNotMatch(ui, /id="team-workspace"|Shared ChemVault workspace enabled/, "dashboard does not fabricate Team workspace state");
   assert.match(ui, /fetch\("\/api\/entitlements"/, "commercial UI hydrates plan state from the server");
-  assert.match(ui, /browser cannot promote itself to a paid plan/i, "dashboard explains the authoritative plan boundary");
+  assert.match(ui, /checks your account permissions on the server/i, "dashboard explains server-side access checks");
+  assert.match(ui, /getServerEntitlements\(\)\?\.meta/, "dashboard distinguishes a confirmed account from signed out or unavailable");
   assert.match(commercialStyles, /\.cv-module-category::details-content[\s\S]*block-size:\s*0/, "module category disclosures animate their expanded height");
   assert.match(commercialStyles, /\.cv-app-switcher\[open\] \.cv-app-switcher__menu[\s\S]*opacity:\s*1/, "app switcher menu fades into view when expanded");
 });

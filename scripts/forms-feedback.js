@@ -72,12 +72,20 @@
       }
       setSubmitState(status, submitButton, "submitting", "Sending your request…");
 
-      requestKey ||= crypto.randomUUID();
+      try {
+        requestKey ||= crypto.randomUUID();
+      } catch {
+        renderSubmitFailure(status, submitButton, { status: 0 });
+        return;
+      }
       const sentKey = requestKey;
       const result = await postJSON("/api/forms/submit", payload, sentKey);
-      if (result.ok && result.payload.stored === true) {
-        renderSubmitSuccess(status, submitButton, result.payload);
-        if (requestKey === sentKey) {
+      const receipt = result.payload;
+      const ticket = ticketNumber(receipt?.trackingId || receipt?.submission?.trackingId);
+      if (result.ok && receipt.submitted === true && receipt.stored === true && ticket) {
+        const changed = requestKey !== sentKey;
+        renderSubmitSuccess(status, submitButton, ticket, changed);
+        if (!changed) {
           requestKey = "";
           form.reset();
           updateContext();
@@ -102,26 +110,76 @@
     }
   }
 
+  function ticketNumber(value) {
+    const id = typeof value === "string" ? value.toUpperCase().replace(/\s+/g, "") : "";
+    return /^CVF-\d{8}-[A-Z0-9]{6,32}$/.test(id) ? id : "";
+  }
+
   function initTicketLookup(form) {
     const input = form.querySelector("[name='ticket']");
     const button = form.querySelector("[data-ticket-lookup-submit]");
     const status = document.querySelector("[data-ticket-status]");
     const resultPanel = document.querySelector("[data-ticket-result]");
-    const initialTicket = new URLSearchParams(window.location.search).get("ticket");
+    let pending;
 
-    if (initialTicket && input) {
-      input.value = initialTicket;
-      lookupTicket(input.value, status, resultPanel, button);
+    function clearResult() {
+      pending?.abort();
+      pending = undefined;
+      if (resultPanel) {
+        resultPanel.hidden = true;
+        resultPanel.innerHTML = "";
+      }
+      setLookupState(status, button, "", "");
     }
 
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      if (!input || !input.value.trim()) {
-        setLookupState(status, button, "error", "Enter a feedback ticket number.");
+    async function lookupTicket() {
+      clearResult();
+      const ticket = ticketNumber(input.value);
+      if (!ticket) {
+        setLookupState(status, button, "error", "Enter the complete CVF ticket number from your receipt.");
+        input.focus();
         return;
       }
-      lookupTicket(input.value, status, resultPanel, button);
+      const request = new AbortController();
+      pending = request;
+      setLookupState(status, button, "submitting", "Looking up your ticket…");
+      const result = await postJSON(`/api/forms/lookup?ticket=${encodeURIComponent(ticket)}`, null, null, request.signal);
+      if (pending !== request) return;
+      pending = undefined;
+      const payload = result.payload;
+      if (!result.ok || payload.ticket !== ticket || payload.submission?.trackingId !== ticket) {
+        const message = result.status === 404 ? "No ticket matched. Check the full number and try again."
+          : result.status === 429 ? "Too many lookups. Wait a moment and try again."
+          : "We couldn’t confirm this ticket. Your number is still here. Check your connection and try again.";
+        setLookupState(status, button, "error", message);
+        return;
+      }
+      renderTicketResult(payload, resultPanel);
+      setLookupState(status, button, "success", "Ticket loaded. Keep this number private.");
+    }
+
+    function followLink() {
+      const url = new URL(window.location.href);
+      const fragment = new URLSearchParams(url.hash.slice(1));
+      const values = [...url.searchParams.getAll("ticket"), ...fragment.getAll("ticket")];
+      if (!values.length) return;
+      // Clean the active history entry before loading any data. Old query links
+      // still work. New links also work in a new tab without a page query.
+      url.searchParams.delete("ticket");
+      url.hash = "ticket-lookup";
+      window.history.replaceState(window.history.state, "", url);
+      input.value = values.length === 1 ? values[0] : "";
+      document.getElementById("ticket-lookup")?.focus();
+      void lookupTicket();
+    }
+
+    input.addEventListener("input", clearResult);
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!pending) void lookupTicket();
     });
+    window.addEventListener("hashchange", followLink);
+    followLink();
   }
 
   function formPayload(target) {
@@ -140,62 +198,41 @@
     };
   }
 
-  async function lookupTicket(ticket, status, resultPanel, button) {
-    const normalized = String(ticket || "").trim().toUpperCase();
-    setLookupState(status, button, "submitting", "Looking up feedback ticket...");
-    if (resultPanel) {
-      resultPanel.hidden = true;
-      resultPanel.innerHTML = "";
-    }
-
-    const result = await postJSON(`/api/forms/lookup?ticket=${encodeURIComponent(normalized)}`);
-    if (!result.ok || !result.payload?.submission) {
-      const message = result.payload?.error || "Check the ticket number and your connection, then try again.";
-      setLookupState(status, button, "error", message);
-      return;
-    }
-
-    renderTicketResult(result.payload, resultPanel);
-    setLookupState(status, button, "success", `Feedback ticket ${result.payload.ticket || normalized} loaded.`);
-  }
-
-  async function postJSON(url, payload, requestKey) {
+  async function postJSON(url, payload, requestKey, signal) {
     try {
+      const deadline = globalThis.AbortSignal?.timeout?.(20_000);
       const response = await fetch(url, {
         method: payload ? "POST" : "GET",
+        mode: "same-origin",
+        cache: "no-store",
+        redirect: "error",
         referrerPolicy: "no-referrer",
+        signal: signal && deadline && AbortSignal.any ? AbortSignal.any([signal, deadline]) : deadline || signal,
         headers: payload ? { "content-type": "application/json", "Idempotency-Key": requestKey } : {},
         body: payload ? JSON.stringify(payload) : undefined
       });
-      let body = {};
-      try {
-        body = await response.json();
-      } catch {
-        body = {};
-      }
-      return { ok: response.ok && body?.ok === true && body.submitted !== false, status: response.status, payload: body };
+      const body = await response.json().catch(() => null);
+      return { ok: response.ok && body?.ok === true, status: response.status, payload: body };
     } catch {
-      return { ok: false, network: true, status: 0, payload: {} };
+      return { ok: false, status: 0 };
     }
   }
 
-  function renderSubmitSuccess(status, button, payload) {
-    const tracking = payload.trackingId || payload.submission?.trackingId || "";
-    if (tracking) {
-      const href = `/pages/feedback?ticket=${encodeURIComponent(tracking)}#ticket-lookup`;
-      status.dataset.state = "success";
-      status.innerHTML = `Request saved. Use ticket <a href="${href}">${escapeHTML(tracking)}</a> to check replies. Keep this number private.`;
-    } else {
-      status.dataset.state = "success";
-      status.textContent = "Request saved.";
-    }
+  function renderSubmitSuccess(status, button, ticket, changed) {
+    // Stay on this page so opening the receipt preserves any later edits.
+    const href = `#ticket=${encodeURIComponent(ticket)}`;
+    status.dataset.state = "success";
+    status.innerHTML = `Request saved. Use ticket <a href="${href}">${escapeHTML(ticket)}</a> to check replies. Keep this number private.` +
+      (changed ? " Your later edits have not been sent." : "");
     setButton(button, false, "Send request");
   }
 
   function renderSubmitFailure(status, button, result) {
-    const message = result.payload?.error || "We couldn’t confirm receipt. Check your connection before trying again.";
+    const hint = result.status === 429 ? "Wait a moment and try again."
+      : result.status === 400 ? "Check your email, subject and message before trying again."
+      : "Check your connection and try again.";
     status.dataset.state = "error";
-    status.textContent = `${message} Your entries are still here.`;
+    status.textContent = "We couldn’t confirm receipt. Your entries are still here. " + hint;
     setButton(button, false, "Send request");
   }
 

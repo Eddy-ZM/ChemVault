@@ -173,7 +173,9 @@ async function check(page, cdp, path, width) {
   state.screenshot = width+'-'+slug+'.png';
   await page.screenshot({path:output+'/'+state.screenshot,fullPage:!legal.includes(path),animations:'disabled'});
   if (slug==='pricing' && width===320) {
-    const grid = page.getByRole('region',{name:'Module access by plan'});
+    const grid = page.getByRole('region',{name:'Current service access'});
+    verify(!/Included\s+Included|Upgrade to Pro/.test(await grid.innerText()), 'No paid access promises');
+    verify(/Waitlist only/.test(await grid.innerText()) && /Mailbox required/.test(await grid.innerText()), 'Separate mailbox and waitlist conditions');
     verify(await grid.count()===1 && await grid.evaluate(el => el.tabIndex===0), 'Focusable module comparison');
     if (await grid.count()===1 && await grid.evaluate(el => el.scrollWidth>el.clientWidth)) {
       await grid.press('ArrowRight');

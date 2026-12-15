@@ -5,6 +5,8 @@
 
   document.addEventListener("DOMContentLoaded", async () => {
     if (!commercial()) return;
+    // Form recovery must be ready even if account information is slow.
+    wireLeadForms();
     await hydrateServerEntitlements();
     renderPlanBadge();
     renderModuleBlocks();
@@ -15,7 +17,6 @@
     wireNavigationDisclosures();
     wireNavigationHighlight();
     wireCheckoutButtons();
-    wireLeadForms();
     wireTrackedActions();
     wireProtectedApiActions();
     injectAppSwitcher();
@@ -73,10 +74,16 @@
     return commercial().getUserPlan();
   }
 
+  function accessStatus() {
+    const meta = commercial().getServerEntitlements()?.meta;
+    if (meta?.authMode === "unavailable") return "Account status unavailable";
+    return meta?.authenticated === true ? planLabel(currentPlan()) : "Signed out";
+  }
+
   function renderPlanBadge() {
     $$("[data-render='plan-badge']").forEach((node) => {
       const plan = currentPlan();
-      node.innerHTML = `<span class="cv-plan-badge cv-plan-badge--${esc(plan)}">${esc(planLabel(plan))}</span>`;
+      node.innerHTML = `<span class="cv-plan-badge cv-plan-badge--${esc(plan)}">${esc(accessStatus())}</span>`;
     });
   }
 
@@ -131,7 +138,7 @@
       node.innerHTML = lockedFeatureCard({
         featureKey: key,
         title: node.dataset.gateTitle || featureLabel(key),
-        body: node.dataset.gateBody || "Upgrade to use this professional research workflow.",
+        body: node.dataset.gateBody || "Access depends on your account and the service's availability.",
         requiredPlan: node.dataset.requiredPlan || commercial().features[key]?.minPlan || "pro"
       });
     });
@@ -169,6 +176,15 @@
         const submitter = form.querySelector("button[type='submit']");
         const payload = formPayload(form);
         const type = payload.type || form.dataset.leadType || "newsletter";
+        const limits = { email: 254, name: 120, organization: 160, role: 120, teamSize: 80, message: 8000 };
+        for (const [key, limit] of Object.entries(limits)) {
+          if ((payload[key] || "").length > limit) {
+            const field = form.elements.namedItem(key);
+            field?.focus();
+            setStatus(status, `Shorten ${key === "teamSize" ? "team size" : key} to ${limit} characters or fewer. Your text is still here.`, "error");
+            return;
+          }
+        }
         if (!isEmail(payload.email)) {
           setStatus(status, "Enter a valid email address.", "error");
           return;
@@ -179,6 +195,7 @@
           return;
         }
         form.dataset.submitting = "true";
+        const submitted = JSON.stringify(payload);
         form.setAttribute("aria-busy", "true");
         if (submitter) {
           submitter.disabled = true;
@@ -189,6 +206,8 @@
         try {
           const response = await fetch("/api/leads", {
             method: "POST",
+            signal: AbortSignal.timeout(20000),
+            referrerPolicy: "no-referrer",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
               ...payload,
@@ -196,18 +215,25 @@
               consent: Boolean(consentBox?.checked),
               subscribe: leadSubscribes(form, type),
               formId: form.dataset.formId || form.id || `${type}-lead-form`,
-              source: location.href,
+              source: location.origin + location.pathname,
               page: location.pathname
             })
           });
           const result = await response.json().catch(() => ({}));
-          if (!response.ok) throw new Error(result.error || "Submission failed.");
-          form.reset();
-          setStatus(status, result.message || "Submitted. We will follow up when the workflow is ready.", "success");
-          commercial().trackEvent(eventNameForLead(type), { type, interests: payload.interests || payload.interestArea || "" });
-        } catch (error) {
-          saveLeadLocally({ ...payload, type });
-          setStatus(status, error.message || "Submission could not be sent. Please try again.", "error");
+          if (!response.ok || result?.ok !== true || result.submitted !== true || result.stored !== true ||
+              result.lead?.type !== type || !/^lead_[a-z0-9_-]{1,100}$/i.test(result.lead?.id || "")) {
+            const advice = response.status === 429 ? "Too many requests. Wait before trying again." :
+              response.status === 400 ? "Check your email and the required fields, then try again." :
+              "Try again later or use the contact page.";
+            setStatus(status, `We could not confirm receipt. Your entries are still in this tab. ${advice}`, "error");
+            return;
+          }
+          const changed = submitted !== JSON.stringify(formPayload(form));
+          if (!changed) form.reset();
+          setStatus(status, `Request received. Keep reference ${result.lead.id}. ${changed ? "New edits are still here and were not sent." : "Access requires review."}`, "success");
+          commercial().trackEvent(eventNameForLead(type), { type });
+        } catch {
+          setStatus(status, "We could not confirm receipt. Your entries are still in this tab. Check your connection and try again or use the contact page.", "error");
         } finally {
           form.dataset.submitting = "false";
           form.removeAttribute("aria-busy");
@@ -474,21 +500,30 @@
     return [...map.values()].filter((group) => group.modules.length);
   }
 
+  const accessByModule = {
+    main: ["Public", "Browse examples or open a local workspace without signing in."],
+    compound_search: ["Public", "Look up a name, formula or identifier."],
+    file_library: ["Sign-in required", "Your account controls uploads. Shared links have separate permissions."],
+    documentation: ["Public", "Search the manuals and follow an exercise."],
+    molecular_modeling: ["Public tools", "Measure or draw locally. Hosted jobs require separate access."],
+    mail: ["Mailbox required", "Sign in with a supported ChemVault Mail address."],
+    ai_paper_search: ["Waitlist only", "Request an invitation. No live paper search is provided here."]
+  };
+
   function moduleCard(module) {
-    const locked = !commercial().hasPlan(null, module.accessLevel);
+    const [access, description] = accessByModule[module.id] || ["Check access", module.description];
     return `
-      <article class="cv-module-card ${locked ? "is-locked" : ""}">
+      <article class="cv-module-card">
         <div class="cv-module-card__top">
           <span class="cv-module-card__icon">${moduleIcon(module.icon)}</span>
           <span class="cv-status cv-status--${esc(module.status)}">${esc(statusLabel(module.status))}</span>
         </div>
         <h3>${esc(module.name)}</h3>
-        <p>${esc(module.description)}</p>
+        <p>${esc(description)}</p>
         <div class="cv-module-card__meta">
-          <span>${esc(planLabel(module.accessLevel))}</span>
-          ${locked ? "<span>Locked</span>" : "<span>Available</span>"}
+          <span>${esc(access)}</span>
         </div>
-        <a class="secondary-button" data-cv-link href="${esc(module.route)}">${esc(module.ctaLabel)}</a>
+        <a class="secondary-button" data-cv-link href="${esc(module.route)}">${esc(module.id === "ai_paper_search" ? "View waitlist" : module.ctaLabel)}</a>
       </article>
     `;
   }
@@ -529,16 +564,15 @@
   }
 
   function moduleAccessTable() {
-    const plans = commercial().plans.map((plan) => plan.id);
     return `
-      <div class="cv-table-wrap" role="region" aria-label="Module access by plan" tabindex="0">
+      <div class="cv-table-wrap" role="region" aria-label="Current service access" tabindex="0">
         <table class="cv-comparison-table">
-          <thead><tr><th>Module</th>${commercial().plans.map((plan) => `<th>${esc(plan.name)}</th>`).join("")}</tr></thead>
+          <thead><tr><th scope="col">Service</th><th scope="col">Access today</th><th scope="col">What you can do</th></tr></thead>
           <tbody>
             ${commercial().modules.map((module) => `
               <tr>
-                <td><strong>${esc(module.name)}</strong><span>${esc(module.description)}</span></td>
-                ${plans.map((plan) => `<td>${commercial().hasPlan({ plan }, module.accessLevel) ? "Included" : `Requires ${planLabel(module.accessLevel)}`}</td>`).join("")}
+                <th scope="row"><a data-cv-link href="${esc(module.route)}">${esc(module.name)}</a></th>
+                ${(accessByModule[module.id] || ["Check access", module.description]).map(value => `<td>${esc(value)}</td>`).join("")}
               </tr>
             `).join("")}
           </tbody>
@@ -548,19 +582,18 @@
   }
 
   function dashboardMarkup() {
-    const plan = currentPlan();
     return `
       <div class="cv-dashboard-grid">
         <section class="cv-dashboard-panel cv-dashboard-panel--primary">
-          <span class="section-kicker">Current plan</span>
-          <h2>${esc(planLabel(plan))}</h2>
-          <p>This plan is resolved by the server from the verified ChemVault User identity and central subscription record. The browser cannot promote itself to a paid plan.</p>
-          <a class="academic-button primary" href="/pages/pricing.html">Review pricing</a>
+          <span class="section-kicker">Account access</span>
+          <h2>${esc(accessStatus())}</h2>
+          <p>Search and Molecular Workbench are public. Each service checks your account permissions on the server. Local workspaces stay in this browser.</p>
+          <a class="academic-button primary" href="/pages/pricing#access-model">Review access options</a>
         </section>
         <section class="cv-dashboard-panel">
           <span class="section-kicker">Files</span>
           <h3>Private research storage</h3>
-          <p>Open ChemVault Files to see current storage usage, uploads, shares, and activity.</p>
+          <p>Open ChemVault Files to see visible file sizes, uploads, shares and activity. The visible list is separate from your storage allowance.</p>
           <a class="secondary-button" data-cv-link href="https://file.chemvault.science/">Open Files</a>
         </section>
         <section class="cv-dashboard-panel">
@@ -583,7 +616,7 @@
   function usageSummaryMarkup() {
     return `<div class="cv-empty-list">
       <p>Usage is reported by the service that owns it.</p>
-      <p>Open Files for storage usage and Molecule Studio for your cloud quantum allowance.</p>
+      <p>Open Files for storage details. Check access and remaining capacity in the calculation service before starting a hosted job.</p>
     </div>`;
   }
 
@@ -595,8 +628,8 @@
         <h3>${esc(title)}</h3>
         <p>${esc(body)}</p>
         <div class="cv-locked-card__actions">
-          <a class="academic-button primary" href="/pages/pricing.html">Upgrade to ${esc(planLabel(requiredPlan))}</a>
-          <a class="secondary-button" href="/pages/pricing.html#compare">Compare plans</a>
+          <a class="academic-button primary" href="/pages/pricing#access-model">Review access options</a>
+          <a class="secondary-button" href="/pages/pricing#enterprise-lead">Request pilot access</a>
         </div>
       </div>
     `;
@@ -686,22 +719,11 @@
     return "newsletter_submitted";
   }
 
-  function saveLeadLocally(payload) {
-    try {
-      const key = "chemvault-local-leads";
-      const rows = JSON.parse(localStorage.getItem(key) || "[]");
-      rows.push({ ...payload, createdAt: new Date().toISOString() });
-      localStorage.setItem(key, JSON.stringify(rows.slice(-50)));
-    } catch {
-      return false;
-    }
-    return true;
-  }
-
   function setStatus(node, message, type = "") {
     if (!node) return;
     node.textContent = message;
     node.dataset.status = type;
+    if (type === "error" || type === "success") node.scrollIntoView({ block: "nearest" });
   }
 
   function isEmail(value) {
