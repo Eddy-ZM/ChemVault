@@ -7,7 +7,8 @@ const origin='https://chemvault.science';
 const original=JSON.parse(readFileSync('data/public-record-index.json','utf8'));
 const { records }=await buildLibrary(migrate(original.records).records);
 const pages=['/','/knowledge','/molecules','/help',...secondaryURLs,'/pages/privacy','/pages/terms'];
-const articles=records.filter(r=>!r.generated).map(r=>r.url);
+// Templates remain available at stable URLs and in the local catalogue.
+const articles=records.filter(r=>!r.generated && r.disposition!=='reagent-template').map(r=>r.url);
 const paths=[...pages,...articles].sort();
 if (new Set(paths).size!==paths.length || !paths.every(p=>/^\/[a-z0-9/-]*$/.test(p))) {
   throw new Error('Invalid or duplicate canonical route');

@@ -7,6 +7,7 @@ export const chair = {
   summary: 'Why does a six-membered ring fold? Locate axial and equatorial hydrogens, then measure a bond angle in a chair conformer.',
   aliases: ['cyclohexane conformation', 'chair flip', 'ring flip', 'axial', 'equatorial', '环己烷', '椅式构象'],
   identifiers: ['PubChem CID 8078'], status: 'Editorial draft · awaiting independent review',
+  revision: { editor: 'Codex', updated: '2026-12-15', scientificReview: 'Pending' },
   moleculeKey: 'compound:cyclohexane', conformer: '00001F8E00000001',
   examples: [
     { atomIds: ['a7'], text: 'Axial H7 points approximately along the ring axis.' },
@@ -18,12 +19,13 @@ export const chair = {
       'Folding into a chair brings the C–C–C angles closer to tetrahedral and staggers adjacent bonds. Look along an edge of the model to see the offset. The flat hexagon in a structure drawing tells you which atoms connect, but it hides this shape. [1]',
     ] },
     { title: 'Find the two hydrogens', items: [
-      'Choose C1. Its two hydrogen neighbours occupy different positions. The bond to H7 runs roughly parallel to the ring axis (axial). The bond to H8 points out around the rim (equatorial). Follow the ring to C2 and look for the reversal in the axial direction. [2]',
+      'In Workbench, find C1 and its two hydrogen neighbours. The bond to H7 runs roughly parallel to the ring axis (axial). The bond to H8 points out around the rim (equatorial). Follow the ring to C2 and look for the reversal in the axial direction. [2, 3]',
       'Each carbon has one of each. During a chair flip, axial and equatorial positions exchange while a substituent on the upper face stays on the upper face. Rotating the whole model only changes your viewpoint. [2]',
     ] },
-    { title: 'Measure the chair', items: [
-      'Open this conformer in Workbench. In Select mode choose C2, C1 and C3 in that order, then choose Measure. The second atom is the vertex. Compare the angle with 109.5°. Clear the selection and choose C1 and C2 to measure the bond length in ångströms.',
-      'Record what changes when you rotate the view. An angle calculated from the 3D coordinates stays the same even when the apparent angle on screen changes. The labels follow the source file’s atom order, so consecutive labels need not be bonded.',
+    { title: 'Measure the chair', exercise: true, items: [
+      'In Workbench, choose C2, C1 and C3 in that order from the atom list, then choose Measure. C1 is the vertex. Compare the angle with 109.5°.',
+      'Clear the selection. Choose C1 and C2, then Measure to find the bond length in ångströms (Å). The labels follow the atom order in this file, so consecutive labels need not be bonded. [3]',
+      'Rotate the model. The apparent angle on screen changes while the angle calculated from the 3D coordinates stays the same.',
     ] },
     { title: 'What the model tells you', items: [
       'This example is one computed PubChem3D conformer. It can illustrate local geometry. A single set of coordinates cannot establish a solution population, a rate of interconversion or an experimentally measured bond length. [3, 4]',

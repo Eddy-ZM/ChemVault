@@ -92,6 +92,31 @@ test("templates and unreviewed safety fields stay out of public copy and search"
   assert.equal(get("compound:benzene").sources[0].url, "https://pubchem.ncbi.nlm.nih.gov/compound/241");
 });
 
+test("English and Chinese lookup requests preserve identifiers, categories and ambiguous matches", () => {
+  for (const request of ["查找咖啡因", "咖啡因的三维结构", "Show me the 3D structure of caffeine", "look up CID 2519"]) {
+    const hits=search(index,{q:request,explain:true});
+    assert.deepEqual(hits.map(r=>r.key),["compound:caffeine"],request);
+    assert.equal(hits[0].cid,2519);
+    assert.ok(hits[0].match);
+  }
+  assert.deepEqual(keys("环己烷的结构"),keys("环己烷"));
+  assert.deepEqual(keys("环己烷",{type:"reagent"}),["reagent:cyclohexane"]);
+  assert.deepEqual(keys("铃木偶联",{type:"reaction"}),["reaction:suzuki-miyaura-platform"]);
+  assert.deepEqual(keys("氯和溴",{type:"spectroscopy"}),["spectroscopy:halogen-isotope"]);
+  assert.deepEqual(keys("find C8H8O"),keys("C8H8O"));
+  assert.equal(keys("find C8H8O").length,2);
+  assert.deepEqual(keys("find CAS 2519"),[]);
+  assert.deepEqual(keys("查找咖啡因",{type:"reaction"}),[]);
+  assert(index.every(r=>!("match" in r)));
+  const models=index.filter(r=>r.cid);
+  assert.equal(models.length,40);
+  for (const row of models) {
+    const alias=row.aliases.find(a=>/\p{Script=Han}/u.test(a));
+    assert(alias && row.hasStructure,row.key);
+    assert.equal(keys(alias,{scope:"molecules"})[0],row.key);
+  }
+});
+
 test("spectroscopy cases retain the original routes, citations and pending review", () => {
   for (const [id, term] of [["aldehyde-vs-ketone", "醛与酮"], ["halogen-isotope", "卤素同位素"]]) {
     const row = get("spectroscopy:" + id);

@@ -1,10 +1,11 @@
 import { esc, button, formula, icon, workbenchURL, linkToSource } from '../ui/html.js';
+import { measure } from '../chem/index.js';
 import { chair } from '../content/guide.js';
 import { diagram } from '../view/drawing.js';
 import { page } from './shell.js';
 
 export function bookmark() {
-  return button('favorite','Save','bookmark','', 'disabled aria-pressed="false" aria-label="Save to favorites"');
+  return button('favorite','Save to favorites','bookmark','', 'disabled aria-pressed="false"');
 }
 function sourceList(record) {
   if (!record.sources.length) return `<p class="source-note" id="sources">${esc(record.provenance)} · No external reference supplied.</p>`;
@@ -52,13 +53,16 @@ function cited(text) {
 }
 
 function evidence({conditions,table}) {
+  // Reuse the native table and its headings when a narrow view stacks the cells.
   return `<p>${cited(conditions)}</p>
+    <div class="case-table">
     <table class="observations">
       <caption>${cited(table.caption)}</caption>
       <thead><tr>${table.columns.map(cell=>`<th scope="col">${esc(cell)}</th>`).join('')}</tr></thead>
-      <tbody>${table.rows.map(([method,...values])=>`<tr><th scope="row">${esc(method)}</th>
-        ${values.map(value=>`<td>${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>
-    </table>`;
+      <tbody>${table.rows.map(([method,...values])=>`<tr>
+        <th scope="row" data-column="${esc(table.columns[0])}">${esc(method)}</th>
+        ${values.map((value,i)=>`<td data-column="${esc(table.columns[i+1])}">${esc(value)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
 }
 
 function outline(r) {
@@ -73,17 +77,28 @@ function caseStatus(example) {
   return `<aside class="case-checks" aria-label="Evidence and review">
     <dl><dt>Evidence</dt><dd>${esc(example.caseStudy.kind)} · <a href="#sources">${example.sources.length} sources</a></dd>
       <dt>Software check</dt><dd>${esc(example.buildCheck)}</dd>
-      <dt>Scientific review</dt><dd>Pending</dd></dl>
+      <dt>Scientific review</dt><dd>${esc(example.caseStudy.revision.scientificReview)}</dd></dl>
   </aside>`;
 }
 
-function readingSections(r,example) {
+function chairExercise(model) {
+  const angle=measure(model.structure,['a2','a1','a3']).toFixed(3);
+  const length=measure(model.structure,['a1','a2']).toFixed(4);
+  return `<a class="text-link" href="${esc(workbenchURL(model,true))}">Measure this chair in Workbench ${icon('arrow-right',17)}</a>
+    <details class="geometry-check"><summary>Check your measurements</summary>
+      <p>C2–C1–C3 is <strong>${angle}°</strong> and C1–C2 is <strong>${length} Å</strong>.
+        These values are calculated from this conformer’s 3D coordinates and rounded as in Workbench.</p>
+    </details>`;
+}
+
+function readingSections(r,example,model) {
   const last=r.sections.length-1;
   return r.sections.map((section,i)=>{
-    const body=example ? section.items.map(text=>`<p>${cited(text)}</p>`).join('') : paragraphs(section);
+    const body=example || r.article ? section.items.map(text=>`<p>${cited(text)}</p>`).join('') : paragraphs(section);
     const next=example && i===last ? example.caseStudy.next : null;
     return `<section id="section-${i}">
       <h2>${esc(section.title)}</h2>${body}
+      ${r.key===chair.key && section.exercise ? chairExercise(model) : ''}
       ${example && i===0 ? evidence(example.caseStudy) : ''}
       ${next?`<a class="text-link next-record" href="${esc(next.url)}">${esc(next.label)} ${icon('arrow-right',17)}</a>`:''}
     </section>`;
@@ -94,6 +109,7 @@ export function knowledge(r,model,example) {
   // The chair tutorial and worked cases have a reading sequence. A catalogue
   // record is a lookup, even when it contains many individual property fields.
   const tutorial=!!(r.article || example);
+  const revision=example?.caseStudy.revision || r.revision;
   const reagentLink=r.type==='reagent' && ['water','cyclohexane'].includes(r.id);
   const content=`<div class="${tutorial?'tutorial':'quick-record'}">
   ${trail('/knowledge','Knowledge',r.typeLabel)}
@@ -101,7 +117,7 @@ export function knowledge(r,model,example) {
     ${tutorial ? outline(r) : ''}
     <article>
       <header id="overview">
-        <div class="kicker">${esc(r.topic||r.typeLabel)}</div>
+        <div class="kicker">${r.disposition==='reagent-template'?'Catalogue template · ':''}${esc(r.topic||r.typeLabel)}</div>
         <h1>${esc(r.title)}</h1>
         <div class="meta">${status(r)} ${bookmark()}</div>
         <p class="lead">${esc(r.summary)}</p>
@@ -109,10 +125,11 @@ export function knowledge(r,model,example) {
           <a class="text-link" href="/v1/cases/${esc(r.id)}.json" download>${icon('file-down',17)} Download case (JSON)</a></div>`:''}
       </header>
       ${r.article?guideCard(model):''}
-      ${readingSections(r,example)}
+      ${readingSections(r,example,model)}
       ${!r.sections.length?'<p class="review-note">Only a catalogue description is available. Detailed guidance is awaiting review.</p>':''}
       ${r.type==='reagent'||r.type==='material'?chemicalWarning:''}
       ${sourceList(r)}
+      ${revision?`<p class="editorial-note">Edited by ${esc(revision.editor)} · <time datetime="${esc(revision.updated)}">${esc(revision.updated)}</time> · Scientific review ${esc(revision.scientificReview)}</p>`:''}
       ${tutorial?'':`<nav class="record-actions" aria-label="Continue browsing">
         ${reagentLink?`<a class="text-link" href="/molecules/${r.id}">${icon('box',17)} ${esc(r.title)} molecule</a>`:''}
         <a class="text-link" href="/knowledge?type=${encodeURIComponent(r.type)}">Browse ${esc(r.typeLabel.toLowerCase())} records ${icon('arrow-right',16)}</a>
@@ -124,41 +141,54 @@ export function knowledge(r,model,example) {
       <a href="/knowledge/reagent/cyclohexane">Cyclohexane reagent record</a>
     </details></aside>`:''}
   </div></div>`;
-  return page({kind:'reading',title:r.title,path:r.url,description:r.summary,key:r.key,content});
+  return page({kind:'reading',title:r.title,path:r.url,description:r.summary,key:r.key,content,
+    noindex:r.disposition==='reagent-template'});
 }
 
 const row=(label,value,code=false)=>value?`<div><dt>${esc(label)}</dt><dd${code?' class="mono"':''}>${esc(value)}</dd></div>`:'';
 export function molecule(r,m) {
   const ident=r.identity;
   const aliases=r.aliases.filter(x=>x.toLowerCase()!==r.title.toLowerCase());
-  const noStructure=r.generated?'This series entry has no assigned structure.':'No structure file is linked to this record.';
   const cas=r.identifiers.find(v=>/^\d{2,7}-\d\d-\d$/.test(v));
-  const content=`${trail('/molecules','Molecules',r.topic||r.typeLabel)}
+  const facts=row('Also known as',aliases.join(' · '))+row('CAS RN · catalogue',cas)+
+    (ident ? row('PubChem CID',ident.CID)+row('InChIKey',ident.InChIKey,true)+row('SMILES',ident.SMILES,true)
+      : row('Other identifiers',r.identifiers.filter(x=>x!==cas).join(' · ')));
+  const related=r.key===chair.moleculeKey ? [chair] : r.relatedCases || [];
+  const heading=`${trail('/molecules','Molecules',r.topic||r.typeLabel)}
     <div class="identity">
       <div>
         <div class="kicker">${r.generated?'Series entry':'Molecule record'}</div>
         <h1>${esc(r.title)}</h1><div class="meta">${r.formula?`<strong class="formula">${formula(r.formula)}</strong>`:''} ${status(r)}</div>
         <p class="lead">${esc(r.summary)}</p>
-        <div class="actions">${m?linkedModel(m):''}${bookmark()}${button('export-record','Export','download','','disabled')}</div>
-        <dl class="facts">
-          ${row('Also known as',aliases.join(' · '))}${row('CAS RN · catalogue',cas)}
-          ${ident?row('PubChem CID',ident.CID)+row('InChIKey',ident.InChIKey,true)+row('SMILES',ident.SMILES,true):row('Other identifiers',r.identifiers.filter(x=>x!==cas).join(' · '))}
-        </dl>
+        <div class="actions">${m?linkedModel(m):''}${bookmark()}${button('export-record',m?'Export':'Export text','download','','disabled')}</div>
+        ${related.length?`<nav class="reading-links" aria-label="Related knowledge">
+          ${related.map(item=>`<a class="text-link" href="${esc(item.url)}">${icon('book-open',17)} ${item.article?'Study guide':'Worked case'} · ${esc(item.title)}</a>`).join('')}
+        </nav>`:''}
+        ${facts?`<dl class="facts">${facts}</dl>`:''}
       </div>
-      ${m?preview(m,{mode:'2d'}):`<div class="panel empty no-structure">${icon('box',32)}<h2>Structure unavailable</h2><p>${noStructure}</p><a href="/workbench?open=file">Open your own MOL or SDF file</a></div>`}
-    </div>
-    <div class="detail-columns"><div>
+      ${m?preview(m,{mode:'2d'}):''}
+    </div>`;
+  const notes=r.sections.map(section=>`<h2>${esc(section.title)}</h2>${paragraphs(section)}`).join('')+chemicalWarning;
+  const content=m ? `${heading}<div class="detail-columns"><div>
       <h2>Structure &amp; properties</h2>
-      ${m?`<p>${esc(m.source.method)} · ${m.structure.atoms.length} atoms with coordinates in Å. This is a computed model.</p>
+      <p>${esc(m.source.method)} · ${m.structure.atoms.length} atoms with coordinates in Å. This is a computed model.</p>
         <dl class="facts">${row('Conformer ID',ident.conformer,true)}${row('Molar mass',ident.MolecularWeight+' g/mol · PubChem, computed from molecular formula')+row('Formal charge',String(ident.Charge)+' e · PubChem')+row('IUPAC name',ident.IUPACName)}</dl>
-        <a class="text-link" href="/v1/files/${r.id}.sdf" download>${icon('file-down',17)} Original PubChem SDF</a>`:'<p>No linked coordinates or sourced property measurements are available.</p>'}
-      ${r.sections.map(section=>`<h2>${esc(section.title)}</h2>${paragraphs(section)}`).join('')}
-      ${chemicalWarning}
+        <a class="text-link" href="/v1/files/${r.id}.sdf" download>${icon('file-down',17)} Original PubChem SDF</a>
+      ${notes}
     </div><div>
-      <h2>Related knowledge</h2>
-      ${r.key===chair.moleculeKey?`<a class="text-link" href="${chair.url}">${icon('book-open')} ${chair.title}</a>`:
-      `<a class="text-link" href="/knowledge?q=${encodeURIComponent(r.title)}">Search knowledge for ${esc(r.title)} ${icon('arrow-right',17)}</a>`}
+      ${!related.length?`<h2>Related knowledge</h2>
+        <a class="text-link" href="/knowledge?q=${encodeURIComponent(r.title)}">Search knowledge for ${esc(r.title)} ${icon('arrow-right',17)}</a>`:''}
       ${sourceList(r)}
-    </div></div>`;
+    </div></div>` : `<article class="catalogue-entry">${heading}
+      <section class="no-structure" aria-label="Structure options">
+        <p>${r.generated?'To measure a molecule, choose a model or open a file with 3D coordinates.':'No structure file is linked to this record. You can open your own file in Workbench.'}</p>
+        <nav class="record-actions" aria-label="Find a structure">
+          <a class="text-link" href="/molecules?availability=model">${icon('box',17)} Browse 3D models</a>
+          <a class="text-link" href="/workbench?open=file">${icon('file-up',17)} Open a MOL or SDF file</a>
+          ${r.generated?`<a class="text-link" href="/molecules?availability=family">Browse series entries ${icon('arrow-right',17)}</a>`:''}
+        </nav>
+      </section>
+      ${notes}${sourceList(r)}
+    </article>`;
   return page({kind:'molecule',title:r.title,path:r.url,key:r.key,description:r.summary,content,noindex:r.generated});
 }

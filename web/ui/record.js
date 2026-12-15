@@ -32,7 +32,7 @@ export async function previewModel(root) {
     for (const option of ['2d','3d']) action(option).setAttribute('aria-pressed',String(option===view.mode));
     action('rotate').disabled=view.mode==='2d';
     tip.innerHTML=selected ? atomName(structure.atoms.find(a=>a.id===selected))+' selected' :
-      (unavailable?'3D unavailable · 2D connectivity':view.mode==='3d'?icon('move-3d',17)+' Drag to rotate':'2D connectivity');
+      (unavailable?'3D unavailable · 2D connectivity':view.mode==='3d'?icon('move-3d',17)+(matchMedia('(pointer:coarse)').matches?' Drag sideways':' Drag to rotate'):'2D connectivity');
   }
   const scene=viewer(host,structure,view,{
     onPick(id){ selected=selected===id?'':id;scene.update(selected?[selected]:[]);sync(); },
@@ -56,7 +56,7 @@ export async function bindDetail(root) {
   const mark=value=>{
     fav.setAttribute('aria-pressed',String(value));
     fav.setAttribute('aria-label',value?'Remove from favorites':'Save to favorites');
-    fav.innerHTML=value?icon('bookmark-check')+' Saved':icon('bookmark')+' Save';
+    fav.innerHTML=value?icon('bookmark-check')+' Remove from favorites':icon('bookmark')+' Save to favorites';
   };
   async function refreshFavorite() {
     fav.disabled=true;
@@ -70,7 +70,7 @@ export async function bindDetail(root) {
       try {
         const active=await setFavorite(record,fav.getAttribute('aria-pressed')!=='true');
         mark(active);
-        notice(active?'Saved to My Vault in this browser.':'Removed from favorites.');
+        notice(active?'Added to My Vault → Favorites in this browser.':'Removed from favorites.');
       } finally { fav.disabled=false; }
     },
     'export-record':async el=>{

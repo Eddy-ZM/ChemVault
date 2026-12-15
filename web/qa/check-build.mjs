@@ -140,9 +140,11 @@ async function inspectCatalog() {
     }
     const url=item.url,file=fileFor(url),html=text(file);
     details.add(file);
+    const template=item.disposition==='reagent-template';
     if (item.generated) report.generated++;
+    else if (template) report.templates=(report.templates||0)+1;
     else { report.publicDetails++; publicPaths.add(url); }
-    inspect(html,url,{kind:item.type==='compound'?'molecule':'reading',noindex:item.generated,record:item});
+    inspect(html,url,{kind:item.type==='compound'?'molecule':'reading',noindex:item.generated||template,record:item});
     const model=models.get(item.moleculeKey||item.key);
     check(!!model===!!row.hasStructure && !!model===html.includes('data-model="'),'structure availability differs',url);
     if (model) {
@@ -155,7 +157,8 @@ async function inspectCatalog() {
     check(details.has(name),'orphaned detail page',name);
   }
   report.details=details.size;
-  check(details.size===records.length && report.publicDetails===597,'unexpected V1 record coverage',details.size);
+  check(details.size===records.length && report.publicDetails===387 && report.templates===210 &&
+    report.generated===9406,'unexpected V1 record coverage',details.size);
   inspectModels(models);
 }
 

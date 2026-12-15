@@ -66,6 +66,23 @@ export async function buildLibrary(migrated) {
     }
     models.set(key, model);
   }
+  // A working URL alone cannot establish that a case opens the intended
+  // chemical entity. Keep these reading links out of pinned workspace sources.
+  for (const { title, url, caseStudy, sources } of records.filter(r => r.caseStudy)) {
+    const { next } = caseStudy;
+    const index = records.findIndex(r => r.url === next.url);
+    const target = records[index];
+    const reference = sources[next.reference - 1];
+    if (!reference || target?.type !== 'compound' || target.formula !== next.formula ||
+        !target.identifiers.includes(next.identifier)) {
+      throw new Error('Comparison record does not match ' + url);
+    }
+    records[index] = {
+      ...target,
+      relatedCases: [...(target.relatedCases || []), { title, url }],
+      sources: target.sources.some(s => s.url === reference.url) ? target.sources : [...target.sources, reference],
+    };
+  }
   records.unshift(chair);
   return { models, records };
 }

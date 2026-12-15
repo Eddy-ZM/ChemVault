@@ -10,7 +10,7 @@ self.onmessage = async ({ data: { scope, filters, page, size, sequence } }) => {
       return res.json();
     });
     const rows=await data;
-    let matches=search(rows,{...filters,scope});
+    let matches=search(rows,{...filters,scope,explain:true});
     if (filters.availability==='model') matches=matches.filter(r=>r.hasStructure);
     if (filters.availability==='family') matches=matches.filter(r=>r.generated);
     if (filters.availability==='record') matches=matches.filter(r=>!r.generated);

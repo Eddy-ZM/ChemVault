@@ -50,8 +50,14 @@ export function startBrowse(root,kind) {
     list.removeAttribute('aria-busy');
     const totalPages=Math.ceil(count/size);
     updateStatus(heading,fmt.format(count)+(count===1?' record':' records')+(displayedQuery?' for “'+displayedQuery+'”':''));
+    const limited=scope!=='all'||filters.some(f=>f.value);
     list.innerHTML=count?rowsMarkup(result,scope):`<div class="panel empty">
-      ${icon('search-x',30)}<h2>No matching records</h2><p>Check the spelling or identifier, or remove a filter.</p><a class="btn" href="/${kind}">Clear search and filters</a></div>`;
+      ${icon('search-x',30)}<h2>No matching records</h2>
+      <p>${limited?'Try the same query across all public records.':'Check the spelling, or try a formula such as C8H10N4O2 or an identifier such as CID 2519.'}</p>
+      <div class="actions">
+        ${limited&&displayedQuery?button('broaden','Search all records','search','primary'):''}
+        <a class="btn" href="/${kind}">Clear search and filters</a>
+      </div></div>`;
     pager.innerHTML=totalPages>1?`${current>1?link(current-1,'Previous','left'):''}<span>Page ${current} of ${totalPages}</span>${current<totalPages?link(current+1,'Next','right'):''}`:'';
     if (focus) heading.focus();
   }
@@ -115,7 +121,18 @@ export function startBrowse(root,kind) {
     history.pushState(null,'',link.href);
     run(true);
   };
-  onAction(root,{'retry-search':()=>run(),pubchem:externalSearch,'cancel-lookup':()=>active?.abort()});
+  onAction(root,{
+    'retry-search':submit,
+    broaden:()=>{
+      if (kind!=='search') {
+        location.assign('/search?'+new URLSearchParams({q:input.value.trim()}));
+        return;
+      }
+      for (const filter of filters) filter.value='';
+      submit();
+    },
+    pubchem:externalSearch,'cancel-lookup':()=>active?.abort()
+  });
   window.addEventListener('popstate',()=>run());
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',e=>{ if(e.persisted) run(); });

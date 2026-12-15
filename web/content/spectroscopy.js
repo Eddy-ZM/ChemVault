@@ -12,6 +12,7 @@ function isotopeRow(pair, light, heavy) {
 
 const proton = 'δ 9.8 ppm';
 const pair = 'M : M+2 ≈ 1 : 1';
+const revision = { editor: 'Codex', updated: '2026-12-15', scientificReview: 'Pending' };
 
 export const spectroscopyCases = new Map([
   ['spectroscopy:aldehyde-vs-ketone', {
@@ -20,20 +21,22 @@ export const spectroscopyCases = new Map([
     summary: 'An infrared band points to a carbonyl group. Use two NMR signals to decide whether the carbonyl carbon carries a hydrogen.',
     provenance: 'ChemVault teaching scenario',
     caseStudy: {
+      revision,
       kind: 'Teaching scenario',
       question: 'Which signal distinguishes an aldehyde from a ketone?',
       clue: '¹H NMR · ' + proton,
-      conditions: 'Assume all three signals belong to one pure compound. The exercise supplies no solvent, temperature, NMR reference or IR sampling method. [1]',
+      conditions: 'Assume a single pure compound. The exercise gives three hypothetical signals without a solvent, temperature, NMR reference or IR sampling method. [1]',
       table: {
         caption: 'Selected signals for the hypothetical unknown [1]',
-        columns: ['Technique', 'Quantity', 'Given value'],
+        columns: ['Method', 'Quantity', 'Given value'],
         rows: [
           ['IR', 'Wavenumber', '1718 cm⁻¹'],
           ['¹H NMR', 'Chemical shift and integral', proton + ', 1 H'],
           ['¹³C NMR', 'Chemical shift', 'δ ≈ 200 ppm'],
         ],
       },
-      next: { label: 'Compare with benzaldehyde', url: '/molecules/benzaldehyde' },
+      next: { label: 'Compare with benzaldehyde', url: '/molecules/benzaldehyde',
+        identifier: 'PubChem CID 240', formula: 'C7H6O', reference: 5 },
     },
     sections: [
       { title: 'Set up the comparison', items: [
@@ -43,17 +46,18 @@ export const spectroscopyCases = new Map([
         'The proton resonance lies far downfield and integrates to one hydrogen. The exercise gives no splitting pattern or experimental spectrum. [1, 3]',
       ] },
       { title: 'Interpret the signals', items: [
-        'The IR band lies close to the typical 1715 cm⁻¹ value for a saturated ketone. Conjugation can shift a carbonyl band, so one wavenumber cannot settle the assignment. Both classes can give a ¹³C signal near 200 ppm. [3]',
+        'The IR band is close to 1715 cm⁻¹, typical of a saturated aliphatic ketone. Conjugation can shift a carbonyl band, so one wavenumber cannot settle the assignment. Both classes can give a ¹³C signal near 200 ppm. [3]',
         'The one-proton signal at ' + proton + ' fits the usual position of a formyl hydrogen near 10 ppm. A ketone has no such hydrogen. [2, 3]',
       ] },
       { title: 'Conclusion', items: [
         'The proton evidence favours an aldehyde. The three signals leave the rest of the structure undetermined.',
       ] },
       { title: 'Limits and checks', items: [
-        'An aldehyde impurity could supply the downfield signal in a mixture. Check the full spectrum and integration. Look for aldehyde C–H absorption around 2700–2760 cm⁻¹ in the IR spectrum. The exercise leaves that region unreported. [3]',
+        'An aldehyde impurity could supply the downfield signal in a mixture. Check the full spectrum and integration. Look for aldehyde C–H bands around 2700–2760 and 2800–2860 cm⁻¹. The exercise leaves both regions unreported. [1, 3]',
       ] },
       { title: 'Check a known example', items: [
-        'In the benzaldehyde record, choose “Open in Workbench”. Find C8 bonded to H14 and double-bonded to O1. The labels belong to this computed model. NIST provides a separate gas-phase IR spectrum for benzaldehyde. Neither identifies the unknown. [4]',
+        'Open benzaldehyde in Workbench. Find C8 bonded to H14 and double-bonded to O1. These labels follow the atom order in the computed PubChem conformer 000000F000000001. [5]',
+        'NIST provides an experimental gas-phase IR spectrum of benzaldehyde. Use it for comparison only. The identity of the hypothetical unknown remains open. [4]',
       ] },
     ],
     sources: [
@@ -61,6 +65,7 @@ export const spectroscopyCases = new Map([
       { label: 'McMurry, Organic Chemistry §19.3 · Hydrogen on an aldehyde carbonyl', url: text + '19-3-oxidation-of-aldehydes-and-ketones' },
       { label: 'McMurry, Organic Chemistry §19.14 · Carbonyl IR and NMR ranges', url: text + '19-14-spectroscopy-of-aldehydes-and-ketones' },
       { label: 'NIST Chemistry WebBook · Benzaldehyde, experimental gas-phase IR', url: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C100527&Index=0&Type=IR-SPEC#IR-SPEC' },
+      { label: 'NCBI PubChem · Benzaldehyde, CID 240 and 3D conformer', url: 'https://pubchem.ncbi.nlm.nih.gov/compound/240' },
     ],
   }],
   ['spectroscopy:halogen-isotope', {
@@ -69,19 +74,21 @@ export const spectroscopyCases = new Map([
     summary: 'Two peaks in a mass spectrum have nearly equal heights. Calculate the expected isotope pattern for one chlorine atom and for one bromine atom.',
     provenance: 'ChemVault calculation using NIST isotope fractions',
     caseStudy: {
+      revision,
       kind: 'Calculated example',
       question: 'Which halogen gives two nearly equal peaks?',
       clue: pair,
       conditions: 'Assume a singly charged molecular ion (z = +1) with one Cl or Br atom. Use natural isotope fractions and equal detector response. Ignore isotope variation in other elements.',
       table: {
-        caption: 'NIST isotope fractions [2, 3] and calculated relative intensity with M set to 100',
+        caption: 'NIST isotope fractions [2, 3] and calculated relative intensity (M = 100, unitless)',
         columns: ['Isotope pair', 'Light fraction', 'Heavy fraction', 'M+2 intensity'],
         rows: [
           isotopeRow('³⁵Cl / ³⁷Cl', 0.7576, 0.2424),
           isotopeRow('⁷⁹Br / ⁸¹Br', 0.5069, 0.4931),
         ],
       },
-      next: { label: 'Check the bromobenzene formula', url: '/molecules/bromobenzene' },
+      next: { label: 'Check the bromobenzene formula', url: '/molecules/bromobenzene',
+        identifier: '108-86-1', formula: 'C6H5Br', reference: 5 },
     },
     sections: [
       { title: 'Calculate a reference pair', items: [
@@ -109,7 +116,7 @@ export const spectroscopyCases = new Map([
       { label: 'NIST · Isotopic composition of chlorine, ³⁵Cl and ³⁷Cl', url: fractions + 'Cl' },
       { label: 'NIST · Isotopic composition of bromine, ⁷⁹Br and ⁸¹Br', url: fractions + 'Br' },
       { label: 'McMurry, Organic Chemistry §12.3 · Halide molecular and fragment ions', url: text + '12-3-mass-spectrometry-of-some-common-functional-groups' },
-      { label: 'NIST Chemistry WebBook · Bromobenzene, experimental EI spectrum 291408', url: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C108861&Mask=200#Mass-Spec' },
+      { label: 'NIST Chemistry WebBook · Bromobenzene formula, CAS RN and experimental EI spectrum 291408', url: 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C108861&Mask=200#Mass-Spec' },
     ],
   }],
 ]);

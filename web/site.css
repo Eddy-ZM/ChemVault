@@ -1,6 +1,7 @@
 
 @import './collections.css';
 @import './home.css';
+@import './styles/records-review.css';
 
 :root{
   color-scheme:light;
@@ -146,7 +147,9 @@ kbd{font-family:inherit;font-size:.75rem;line-height:20px;white-space:nowrap;pad
 .viewer[aria-busy=true]{cursor:progress}
 .model-scene{flex:1;min-height:290px;position:relative}
 .viewer,.viewer canvas,.viewer svg{position:absolute;inset:0;width:100%;height:100%}
-.viewer{cursor:grab;overflow:hidden;touch-action:none;user-select:none}
+.viewer{cursor:grab;overflow:hidden;touch-action:pinch-zoom;user-select:none}
+/* Inline models share the page scroll. Horizontal drags still rotate them. */
+.preview .viewer{touch-action:pan-y pinch-zoom}
 .viewer:active{cursor:grabbing}
 .viewer:focus-visible{outline-offset:-4px}
 .viewer svg,.viewer canvas{pointer-events:none}
