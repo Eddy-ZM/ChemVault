@@ -66,7 +66,7 @@ function evidence({conditions,table}) {
 }
 
 function outline(r) {
-  return `<aside><details class="reader-group" open><summary>On this page</summary><nav aria-label="Contents">
+  return `<aside><details class="reader-group"><summary>On this page</summary><nav aria-label="Contents">
     <a href="#overview">Overview</a>
     ${r.sections.map((section,i)=>`<a href="#section-${i}">${esc(section.title)}</a>`).join('')}
     <a href="#sources">Sources</a>

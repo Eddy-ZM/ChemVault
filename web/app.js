@@ -88,9 +88,9 @@ async function run() {
     void recent();
     window.addEventListener('pageshow',e=>{if(e.persisted) void recent();});
   }
-  if (kind==='reading' && matchMedia('(max-width:900px)').matches) {
+  if (kind==='reading' && !matchMedia('(max-width:900px)').matches) {
     const contents=$('.reader-group',root);
-    if (contents) contents.open=false;
+    if (contents) contents.open=true;
   }
   const preview=$('[data-model]',root);
   if (preview || ['reading','molecule'].includes(kind)) {
