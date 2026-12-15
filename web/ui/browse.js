@@ -11,6 +11,7 @@ export function startBrowse(root,kind) {
   const scope=kind==='search'?'all':kind;
   const form=$('#catalog-form'), input=$('input[name=q]',form), filters=$$('.filters select',root);
   const heading=$('#result-count'), list=$('#match-list'), pager=$('.pager',root), external=$('#external');
+  const reveal=()=>$('.catalog-pending',root)?.remove();
   let worker, sequence=0, timer, active, displayedQuery='';
   const clearSuggestions=suggestCompounds(form,
     q=>q!==displayedQuery && !filters.some(f=>f.value), $('.browse-controls',root));
@@ -53,6 +54,7 @@ export function startBrowse(root,kind) {
     return `<a class="btn" href="${esc(location.pathname+(query.size?'?'+query:''))}" data-pager="${page}">${arrow==='left'?icon('chevron-left'):''}${label}${arrow==='right'?icon('chevron-right'):''}</a>`;
   }
   function render({count,result,current,related=[]},focus) {
+    reveal();
     list.removeAttribute('aria-busy');
     const totalPages=Math.ceil(count/size);
     updateStatus(heading,fmt.format(count)+(count===1?' record':' records')+(displayedQuery?' for “'+displayedQuery+'”':''));
@@ -74,6 +76,7 @@ export function startBrowse(root,kind) {
     if (focus) heading.focus();
   }
   function fail(message) {
+    reveal();
     stop();
     list.removeAttribute('aria-busy');
     updateStatus(heading,message,'error');
@@ -104,7 +107,7 @@ export function startBrowse(root,kind) {
     if (page!==1 || Object.values(values).some(Boolean)) {
       list.innerHTML='';
       updateStatus(heading,'Searching public records…');
-    }
+    } else reveal();
     list.setAttribute('aria-busy','true');
     pager.innerHTML='';
     try {

@@ -51,9 +51,10 @@ export function browse(kind,index) {
       </div>
     </div>
     ${scope==='molecules'?`<p class="catalog-note">${all.filter(r=>r.hasStructure).length} models are built in. Other named compounds can load from PubChem. Generated series have no unique structure.</p>`:''}
-    <div id="related-compounds"></div>
-    <div id="external"></div>
+    <p class="catalog-pending" role="status">Loading public records…</p>
     <section id="catalog-results" aria-labelledby="result-count">
+      <div id="related-compounds"></div>
+      <div id="external"></div>
       <h2 id="result-count" tabindex="-1" aria-live="polite">${all.length.toLocaleString('en-GB')} records</h2>
       <div id="compound-help"></div>
       <div id="match-list">${rowsMarkup(all.slice(0,size),scope)}</div>

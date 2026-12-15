@@ -207,6 +207,9 @@ async function loading() {
     assert.deepEqual(surface,[name==='home'?'rgb(255, 255, 255)':'rgb(247, 248, 250)','1']);
     if(name==='guide') await p.screenshot({path:path.join(folder,'reading-without-js.png')});
   }
+  await p.goto('/molecules');
+  assert(await p.locator('#match-list .result-card').first().isVisible());
+  assert(await p.locator('.catalog-pending').isHidden());
   pass('Loading status and server-rendered first paint with scripting disabled');
 }
 try {
