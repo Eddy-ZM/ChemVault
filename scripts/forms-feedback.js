@@ -250,14 +250,14 @@
           </div>
           <span class="forms-badge" data-tone="blue">${escapeHTML(submission.status || "new")}</span>
         </div>
-        <div class="forms-meta-grid">
+        <dl class="forms-meta-grid">
           ${metaItem("Created", formatDate(submission.createdAt))}
           ${metaItem("Updated", formatDate(submission.updatedAt))}
           ${metaItem("Type", submission.type)}
           ${metaItem("Priority", submission.priority)}
           ${metaItem("Name", submission.name || "Not provided")}
           ${metaItem("Email", submission.email || "Not provided")}
-        </div>
+        </dl>
         <div class="forms-form">
           <div class="forms-field">
             <span>Submitted message</span>
@@ -282,7 +282,7 @@
         <div class="forms-panel__header">
           <div>
             <h3>Replies</h3>
-            <p>${replies.length ? "Replies saved by the ChemVault team." : "No replies have been saved yet."}</p>
+            ${replies.length ? "<p>Replies saved by the ChemVault team.</p>" : ""}
           </div>
         </div>
         <div class="forms-replies">
@@ -303,7 +303,7 @@
   }
 
   function metaItem(label, value) {
-    return `<div class="forms-meta-item"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value || "Not provided")}</strong></div>`;
+    return `<div class="forms-meta-item"><dt>${escapeHTML(label)}</dt><dd>${escapeHTML(value || "Not provided")}</dd></div>`;
   }
 
   function formatDate(value) {

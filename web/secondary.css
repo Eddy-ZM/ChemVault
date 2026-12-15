@@ -41,6 +41,14 @@
 .secondary .cv-interest-grid label{display:flex;gap:10px;min-height:44px;align-items:center}
 .secondary .forms-hero__side>div{display:grid;gap:3px;margin-bottom:14px}
 .secondary .forms-detail-content{display:grid;gap:18px}
+.secondary .forms-detail-content .forms-panel__header,.secondary .forms-reply header{display:flex;align-items:baseline;justify-content:space-between;gap:6px 18px;flex-wrap:wrap}
+.secondary .forms-detail-content .forms-panel__header p{margin:4px 0}
+.secondary .forms-badge{font-weight:600;font-size:.9rem;text-transform:capitalize}
+.secondary .forms-meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:12px 24px;margin:16px 0;padding:16px 0;border-block:1px solid var(--line)}
+.secondary .forms-meta-item dt,.secondary .forms-detail-content .forms-field>span{display:block;color:var(--muted);font-size:.875rem;margin-bottom:3px}
+.secondary .forms-meta-item dd{margin:0}
+.secondary .forms-detail-message,.secondary .forms-reply pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
+.secondary .forms-reply+.forms-reply{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
 .secondary [data-state=error]{color:var(--error)}
 .secondary [data-state=success]{color:var(--success)}
 @media(max-width:760px){

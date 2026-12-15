@@ -69,6 +69,9 @@ test("old bookmarks and new fragments clear the private key before same-origin l
     assert(options.signal);
     assert.equal(ui.state.dataset.state, "success");
     assert.equal(ui.panel.hidden, false);
+    assert.match(ui.panel.innerHTML, /<dl class="forms-meta-grid">/);
+    assert.match(ui.panel.innerHTML, /<dt>Created<\/dt><dd>/);
+    assert.equal((ui.panel.innerHTML.match(/No replies/g) || []).length, 1);
   }
 });
 
