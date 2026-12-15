@@ -74,6 +74,9 @@ class LeadsStatement {
         created_at,
         updated_at
       ] = this.args;
+      if (this.db.leads.has(id) && sql.includes("on conflict(id) do nothing")) {
+        return { meta: { changes: 0 } };
+      }
       this.db.leads.set(id, {
         id,
         type,
@@ -244,6 +247,41 @@ test("/api/leads saves valid D1 lead and rejects invalid input", async () => {
   });
   assert.equal(missingConsent.response.status, 400);
   assert.match(missingConsent.payload.error, /Consent is required/i);
+});
+
+test("identical concurrent retries share one receipt and do not resend notifications", async () => {
+  const db = new LeadsD1Mock();
+  const originalFetch = globalThis.fetch;
+  const resend = mockResend();
+  globalThis.fetch = resend.fetch;
+  try {
+    const env = { DB: db, RESEND_API_KEY: "test_resend_key", FORMS_NOTIFY_TO: "admin@example.com",
+      FORMS_FROM: "ChemVault <requests@example.com>" };
+    const headers = { "Idempotency-Key": crypto.randomUUID() };
+    const body = validLead({ interestArea: "updates", source: "updates", subscribe: false });
+    const send = () => callApi("leads", { method: "POST", env, headers, body });
+    const pair = await Promise.all([send(), send()]);
+    assert.deepEqual(pair.map(r => r.response.status).sort(), [200, 201]);
+    const replay = await send();
+    assert.equal(replay.payload.replayed, true);
+    assert.equal(replay.payload.stored, true);
+    assert.equal(replay.payload.lead.email, undefined);
+    assert(pair.every(r => r.payload.lead.id === replay.payload.lead.id));
+    assert.equal(db.leads.size, 1);
+    assert.equal(db.subscribers.size, 0);
+    assert.equal(resend.calls.length, 2);
+    const edited = await callApi("leads", { method: "POST", env, headers, body: { ...body, message: "Edited" } });
+    assert.notEqual(edited.payload.lead.id, replay.payload.lead.id);
+    assert.equal(db.leads.size, 2);
+    assert.equal(resend.calls.length, 4);
+    for (const bad of ["short", "x".repeat(129)]) {
+      const result = await callApi("leads", { method: "POST", env, headers: { "Idempotency-Key": bad }, body });
+      assert.equal(result.response.status, 400);
+    }
+    assert.equal(db.leads.size, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("honeypot lead returns generic success without storing or sending mail", async () => {

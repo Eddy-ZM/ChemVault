@@ -33,7 +33,7 @@ test("commercial API health and entitlements routes respond without D1", async (
   assert.match(entitlements.payload.meta.message, /placeholder auth/i);
 });
 
-test("lead capture accepts valid payloads and rejects invalid email", async () => {
+test("lead capture reports missing storage without issuing a receipt and rejects invalid email", async () => {
   const valid = await callApi("leads", {
     method: "POST",
     body: {
@@ -44,10 +44,12 @@ test("lead capture accepts valid payloads and rejects invalid email", async () =
       interests: ["compound_search"]
     }
   });
-  assert.equal(valid.response.status, 201);
-  assert.equal(valid.payload.ok, true);
-  assert.equal(valid.payload.mode, "mock");
-  assert.equal(valid.payload.lead.email, "researcher@example.com");
+  assert.equal(valid.response.status, 503);
+  assert.equal(valid.payload.ok, false);
+  assert.equal(valid.payload.submitted, false);
+  assert.equal(valid.payload.stored, false);
+  assert.equal(valid.payload.mode, "database_required");
+  assert.equal(valid.payload.lead, undefined);
 
   const invalid = await callApi("leads", {
     method: "POST",

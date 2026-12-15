@@ -670,21 +670,42 @@ async function createLead(env, body, request, hasDb) {
     return { ok: false, submitted: false, error: normalized.error, httpStatus: 400 };
   }
   const lead = normalized.lead;
+  const key = clean(request.headers.get("idempotency-key"));
+  if (key && (key.length > 128 || !normalizeIdempotencyKey(key))) {
+    return { ok: false, submitted: false, stored: false, error: "Invalid Idempotency-Key header.", httpStatus: 400 };
+  }
 
   if (!hasDb) {
     return {
-      ok: true,
-      submitted: true,
+      ok: false,
+      submitted: false,
       stored: false,
-      mode: "mock",
-      message: "Thanks, we have received your request.",
-      lead: publicLeadShape(lead),
+      mode: "database_required",
+      error: "Request storage is unavailable. Try again later.",
+      httpStatus: 503,
       meta: { version: API_VERSION }
     };
   }
 
   await ensureCommercialSchema(env.DB);
-  await insertLead(env.DB, lead);
+  if (key) {
+    // Bind a retry to the same normalized request, independent of IP, UA or
+    // arrival time. The primary key makes concurrent retries atomic in D1.
+    const identity = JSON.stringify([
+      "lead-v1", key, lead.type, lead.email, lead.name, lead.organization, lead.role,
+      lead.teamSize, lead.interests, lead.message, lead.source, lead.page, lead.formId, lead.subscribe
+    ]);
+    lead.id = "lead_" + (await sha256Hex(identity)).slice(0, 32);
+  }
+  const inserted = await insertLead(env.DB, lead, Boolean(key));
+  if (key && inserted.meta.changes === 0) {
+    // Receipt only. Never resend a notification or re-enrol a subscriber.
+    return {
+      ok: true, submitted: true, stored: true, mode: "d1", replayed: true, httpStatus: 200,
+      message: "We already received your request.",
+      lead: { id: lead.id, type: lead.type }, meta: { version: API_VERSION }
+    };
+  }
 
   let subscriber = null;
   if (lead.subscribe) {
@@ -734,8 +755,7 @@ async function normalizeLeadSubmission(env, body = {}, request) {
   const page = limitText(body.page || body.pageUrl || request.headers.get("referer") || source, leadSubmitLimits.page);
   const formId = limitText(body.formId || body.form_id || `${type}-lead-form`, leadSubmitLimits.formId);
   const subscribe = parseConsentBoolean(body.subscribe)
-    || type === "newsletter"
-    || /newsletter|subscribe|updates/i.test(`${formId} ${source} ${body.interestArea || ""}`);
+    || clean(body.type || body.leadType).toLowerCase() === "newsletter";
 
   return {
     ok: true,
@@ -764,12 +784,13 @@ async function normalizeLeadSubmission(env, body = {}, request) {
   };
 }
 
-async function insertLead(db, lead) {
-  await db.prepare(`
+async function insertLead(db, lead, keyed) {
+  return db.prepare(`
     INSERT INTO leads (
       id, type, email, name, organization, role, team_size, interests_json, message,
       source, page, form_id, consent, ip_hash, user_agent, status, last_error, created_at, updated_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ${keyed ? "ON CONFLICT(id) DO NOTHING" : ""}
   `).bind(
     lead.id,
     lead.type,
