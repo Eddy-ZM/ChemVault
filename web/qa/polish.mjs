@@ -143,7 +143,7 @@ async function verifyRecent() {
     'Caffeine · '+('C8H10N4O2'.repeat(11))+' <C1 & O2>'];
   const ids=[];
   for (const [i,title] of titles.entries()) {
-    await $('.welcome a[href^="/workbench?"]').click();
+    await $('.welcome a[href^="/workbench?record="]').click();
     await $('#work-title').fill(title);
     await $('#notes').fill('Local browser test '+(i+1));
     await page.getByRole('button',{name:'Save',exact:true}).click();

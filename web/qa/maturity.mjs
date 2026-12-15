@@ -138,7 +138,9 @@ async function exchange(format) {
   const panel=studio.locator('.studio-export');
   const exported=await save(studio,button(panel,format.toUpperCase()),'return.'+format);
   assert(selected.bytes.equals(exported.bytes));
-  await studio.locator('.studio-toasts').getByText(/download requested/i).first().waitFor();
+  const delivery=panel.getByRole('status').filter({hasText:/download requested/i});
+  await delivery.waitFor();
+  assert((await delivery.innerText()).includes(exported.suggested));
   await shot(studio,'receive-'+format,true);
   const back=await newTab(studio,panel.locator('a[data-cv-link=main]'),origin('main')+'/workbench?open=file');
   const field=back.locator('#local-file');

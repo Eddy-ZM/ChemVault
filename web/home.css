@@ -4,7 +4,8 @@ body[data-page=home]{background:var(--surface)}
 .intro{padding:clamp(40px,4.5vw,64px) 0;align-items:center}
 .welcome h1{font-size:clamp(2rem,4.15cqw,3.375rem);letter-spacing:-.05em;line-height:1.1;text-wrap:pretty}
 .welcome .lead{margin-top:20px;max-width:50ch;font-size:clamp(1rem,1.4vw,1.125rem);line-height:1.6}
-.welcome .actions{margin-top:22px;gap:6px 22px}
+.welcome .actions{margin-top:18px;gap:6px 20px}
+.welcome .actions .text-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:.9rem}
 .welcome .search-scope{display:block;margin-top:26px;font-size:.875rem}
 .welcome .search-box{margin-top:8px;max-width:550px}
 .welcome .search-box .btn{color:var(--primary);background:var(--selected);border-color:transparent}

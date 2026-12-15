@@ -107,7 +107,7 @@ export function viewer(host, structure, view, { onPick, onChange, onWarning, enh
   });
   listen('pointercancel',()=>{start=null;});
   listen('wheel',e=>{
-    if (e.ctrlKey || (!enhanced && document.activeElement!==host)) return;
+    if (e.ctrlKey || document.activeElement!==host) return;
     e.preventDefault();
     zoom(e.deltaY<0?1.09:1/1.09);
   },{passive:false});

@@ -12,16 +12,17 @@ function empty(title, message, link, href, glyph) {
 }
 
 function workItem(row, index) {
-  const {title,id,updatedAt,method,deletedAt}=row;
+  const {title,id,updatedAt,openedAt,method,deletedAt}=row;
   return `<li class="vault-item" data-index="${index}">
     <div class="symbol">${icon(deletedAt?'trash-2':'box',23)}</div>
     <div class="item-name">
       ${deletedAt?`<strong>${esc(title)}</strong>`:`<a href="${savedURL(id)}">${esc(title)}</a>`}
       <span>${esc(method)} · ${row.atomCount} atoms</span>
+      ${openedAt && !deletedAt ? `<span>Opened ${dateLabel(openedAt)}</span>` : ''}
     </div>
-    <time datetime="${esc(updatedAt)}">${dateLabel(updatedAt)}</time>
+    <time datetime="${esc(deletedAt || updatedAt)}">${deletedAt?'Trashed':'Updated'} ${dateLabel(deletedAt || updatedAt)}</time>
     <div class="actions">${deletedAt?button('restore','Restore','undo-2')+button('purge','Delete forever','trash-2'):
-      button('rename','Rename','pencil')+tool('export','Export '+title,'download')+tool('trash','Move '+title+' to trash','trash-2')}</div>
+      button('rename','Rename','pencil')+button('export','Export','download','','aria-label="Export '+esc(title)+'"')+tool('trash','Move '+title+' to trash','trash-2')}</div>
   </li>`;
 }
 function favoriteItem(row,i) {
@@ -53,6 +54,9 @@ export async function startVault(root) {
     groups={Workspaces:all.filter(w=>!w.deletedAt),Favorites:favorites,Trash:all.filter(w=>w.deletedAt)};
     if (legacy.length) groups['Earlier records']=legacy;
     backup.disabled=migrationError||!Object.values(groups).some(g=>g.length);
+    $('#backup-help').textContent=migrationError?'Resolve the import error to enable a full backup.':backup.disabled?
+      'Save a workspace, add a favorite or import a backup to enable Export full backup.':
+      'Export a single workspace from its row. A full backup also includes favorites, recovered records and trash.';
     render();
   }
   function render() {
@@ -61,10 +65,10 @@ export async function startVault(root) {
       `<button type="button" data-action="tab" data-name="${key}" aria-pressed="${key===tab}">${key} <span>${list.length}</span></button>`).join('');
     const emptyStates={
       Workspaces:()=>empty('Start your first workspace','Open a structure and save your measurements, annotations and notes here.','Open Workbench','/workbench','notebook-pen'),
-      Favorites:()=>empty('No favorites yet','Use Save on a molecule or knowledge page to keep a shortcut.','Explore knowledge','/knowledge','bookmark'),
+      Favorites:()=>empty('No favorites yet','Choose Save to favorites on a molecule or knowledge page to keep a shortcut.','Explore knowledge','/knowledge','bookmark'),
       Trash:()=>empty('The trash is empty','Workspaces you move here can be restored.','Browse molecules','/molecules','trash-2'),
     };
-    const intro={Workspaces:'Recently updated',Favorites:'Saved references',Trash:'Items here still use storage. Permanent deletion cannot be undone.',
+    const intro={Workspaces:'Recently opened or updated',Favorites:'Saved references',Trash:'Items here still use storage. Permanent deletion cannot be undone.',
       'Earlier records':'Recovered from the previous site. The backup preserves the originals, including records that cannot be displayed.'};
     const item=tab==='Favorites'?favoriteItem:tab==='Earlier records'?
       row=>`<li><details><summary>${esc(row.title)}</summary><p>${esc(row.body)}</p></details></li>`:workItem;
@@ -101,7 +105,8 @@ export async function startVault(root) {
         const data=await exportVault({signal:ctrl.signal});
         ctrl.signal.throwIfAborted();
         download('ChemVault-'+new Date().toISOString().slice(0,10)+'.cvault',data);
-        dlg.close(); notice('Backup download requested. Keep the file somewhere safe.');
+        dlg.close();
+        updateStatus(state,'Full backup requested. Check Downloads and keep the .cvault file private.','success');
       } catch(error) {
         if (!ctrl.signal.aborted) updateStatus($('[role=status]',dlg),errorMessage(error),'error');
       } finally { btn.disabled=false; el.disabled=false; }
@@ -123,7 +128,7 @@ export async function startVault(root) {
       if (!await confirmAction('Delete permanently?',`“${row.title}” and its local notes and files will be deleted from this browser. You cannot undo this.`,'Delete forever')) return;
       await purgeWorkspace(row.id,row.revision);await refresh();reFocus();notice('Workspace permanently deleted.');
     },
-    async export(el){ exportOptions(await current(rowFor(el))); },
+    async export(el){ exportOptions(await current(rowFor(el)),message=>updateStatus(state,message,'success')); },
     async unfavorite(el) { await setFavorite(rowFor(el),false);await refresh();reFocus();notice('Removed from favorites.'); },
     backup:backupVault,
     'restore-backup':()=>{

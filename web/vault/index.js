@@ -5,6 +5,7 @@ export { exportVault, exportWorkspace, importBackup } from './backup.js';
 export { decodeAttachment, encodeAttachment } from './attachments.js';
 export { hasLegacyData, listLegacy, migrateLegacy } from './legacy.js';
 export { limits } from './schema.js';
+export { rememberOpened } from './database.js';
 
 export async function getWorkspace(id) {
   const row = await getRow('workspaces', id);
@@ -24,20 +25,21 @@ function mostRecent(a, b) {
 
 export async function listWorkspaceSummaries() {
   const { summaries } = await getRows(['summaries']);
-  return summaries.sort(mostRecent);
+  const activity = item => item.openedAt > item.updatedAt ? item.openedAt : item.updatedAt;
+  return summaries.sort((a,b) => activity(b).localeCompare(activity(a)));
 }
 
 export async function saveWorkspace(workspace) {
   // Take a point-in-time snapshot. The editor may change while storage opens.
   const row = structuredClone(workspace);
   checkWorkspace(row);
-  return update(['workspaces'], t => [t.workspaces.get(row.id)], (write, previous) => {
+  return update(['workspaces'], t => [t.workspaces.get(row.id), t.summaries.get(row.id)], (write, previous, item) => {
     check(previous ? previous.revision === row.revision && previous.createdAt === row.createdAt : row.revision === 0,
       'This workspace changed in another tab or is no longer available. Export your edits before reopening it.');
     check(row.revision < Number.MAX_SAFE_INTEGER - 1, 'Export a copy to continue editing this workspace.');
     row.updatedAt = new Date().toISOString();
     row.revision++;
-    write('workspaces', row, previous);
+    write('workspaces', row, previous, item?.openedAt);
     return row;
   });
 }

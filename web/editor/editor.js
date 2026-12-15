@@ -1,4 +1,4 @@
-import { getWorkspace, saveWorkspace, encodeAttachment } from '../vault/index.js';
+import { getWorkspace, saveWorkspace, encodeAttachment, rememberOpened } from '../vault/index.js';
 import { checkWorkspace } from '../vault/schema.js';
 import { viewer } from '../view/viewer.js';
 import { initialView, elementColor } from '../view/geometry.js';
@@ -13,11 +13,27 @@ function promptAnnotation(w, apply) {
     <p>${esc(labelAtoms(w.structure,w.selection))}</p>
     <label for="label-text">Annotation</label>
     <textarea autofocus id="label-text" required rows="3" maxlength="2000"></textarea>
-    <div class="actions end"><button class="btn primary" type="submit">Add annotation</button></div></form>`);
+    <div class="actions end"><button class="btn primary" type="submit">Add annotation</button></div></form>
+    <div id="discard-annotation" hidden>
+      <p>Discard this annotation? Your text has not been added yet.</p>
+      <div class="actions end">${button('resume','Keep editing')}${button('discard','Discard text')}</div>
+    </div>`);
+  const field=$('textarea',el), discard=$('#discard-annotation',el);
+  const keep=()=>{ discard.hidden=true; field.focus(); };
+  function closeOrAsk() {
+    if (!field.value.trim()) return el.close();
+    if (!discard.hidden) return keep();
+    discard.hidden=false;
+    $('[data-action="resume"]',el).focus();
+  }
+  el.oncancel=e=>{e.preventDefault();closeOrAsk();};
+  $('[data-action="close"]',el).onclick=closeOrAsk;
+  $('[data-action="resume"]',el).onclick=keep;
+  $('[data-action="discard"]',el).onclick=()=>el.close();
+  field.oninput=()=>{discard.hidden=true;field.setCustomValidity('');};
   $('form',el).onsubmit=e=>{
     e.preventDefault();
-    const field=$('textarea',el);
-    if (!field.value.trim()) { field.focus(); return; }
+    if (!field.value.trim()) { field.setCustomValidity('Enter an annotation.'); field.reportValidity(); return; }
     apply(linkAtoms(w,field.value));
     el.close();
   };
@@ -33,6 +49,28 @@ export async function startEditor(root) {
     dismissNotice();
     if (replace) history.replaceState(null,'',w.revision?savedURL(w.id):'/workbench');
     dispose=mount(root,w,open);
+    // A failed recency update must never lock the user out of a saved file.
+    if (w.revision) void rememberOpened(w.id).catch(() => {});
+  }
+  function chooseFile() {
+    openFile({onOpen:w=>open(w,true),onRestore:data=>{
+      const w=data.workspaces.find(item=>!item.deletedAt);
+      if (w) open(w,true);
+      else location.assign('/vault');
+    }});
+  }
+  // Opening a private file must not depend on loading a public example.
+  if (!id && params.get('open')==='file') {
+    root.innerHTML=`<div class="empty panel"><h1>Open a file</h1>
+      <p>Open a MOL or SDF structure, or restore a .cvault backup. Files stay in this browser.</p>
+      <div class="actions">${button('open','Open local file','folder-open','primary')}
+        <a class="btn" href="/vault">My Vault</a><a href="/molecules">Browse molecules</a>
+      </div></div>`;
+    const openButton=$('[data-action="open"]',root);
+    openButton.onclick=chooseFile;
+    openButton.focus({preventScroll:true});
+    chooseFile();
+    return;
   }
   try {
     if (id) {
@@ -43,10 +81,6 @@ export async function startEditor(root) {
       const key=params.get('record') || 'compound:cyclohexane';
       const model=await getModel(key,params.get('version'));
       open(fromModel(model,params.get('entry')));
-      if (params.get('open')==='file') {
-        history.replaceState(null,'','/workbench');
-        $('[data-action="open"]',root).click();
-      }
     }
   } catch(error) {
     failure(root,'Unable to open this workspace',errorMessage(error));
@@ -54,11 +88,7 @@ export async function startEditor(root) {
     file.className='btn primary';
     file.textContent='Open local file';
     $('.actions',root).append(file);
-    file.onclick=()=>openFile({onOpen:w=>open(w,true),onRestore:data=>{
-      const w=data.workspaces.find(item=>!item.deletedAt);
-      if (w) open(w,true);
-      else location.assign('/vault');
-    }});
+    file.onclick=chooseFile;
   }
 }
 
@@ -72,6 +102,37 @@ function mount(root, w, open) {
   root.innerHTML=editorLayout(w);
   const status=$('#save-state'), notes=$('#notes'), title=$('#work-title');
   const stage=$('.viewer',root);
+  const feedback=$('.work-feedback',root);
+  let undoRemoval;
+  function inform(message,undo) {
+    undoRemoval=undo;
+    feedback.hidden=!message;
+    $('span',feedback).textContent=message;
+    act('undo').hidden=!undo;
+  }
+  function removeItem(kind,index) {
+    const rows=w[kind];
+    const [item]=rows.splice(index,1);
+    const attached=kind==='attachments';
+    function refreshRows() {
+      if (attached) files();
+      else { observations(); syncSelection(); }
+      edited();
+    }
+    refreshRows();
+    const name=attached?'Attachment':kind==='annotations'?'Annotation':'Measurement';
+    inform(name+' removed.',()=>{
+      const restored=rows.slice();
+      restored.splice(index,0,item);
+      checkWorkspace({...w,title:w.title.trim()||'Untitled', [kind]:restored});
+      rows.splice(index,0,item);
+      refreshRows();
+      inform(name+' restored.');
+      const target=attached?'download':'locate';
+      $('[data-action="'+target+'"][data-index="'+index+'"]',$('#'+kind))?.focus();
+    });
+    act('undo').focus({preventScroll:true});
+  }
   notes.value=w.notes;
   const atomControls=new Map($$('[data-atom]',root).map(b=>[b.dataset.atom,b]));
   const atomLabels=new Map(s.atoms.map(a=>[a.id,atomDetail(a)]));
@@ -79,23 +140,23 @@ function mount(root, w, open) {
 
   function edited() {
     version++;
-    if (!dirty || saving) updateStatus(status,'Unsaved changes','pending');
+    if (!dirty || saving || status.dataset.tone==='error') updateStatus(status,'Unsaved changes','pending');
     dirty=true;
   }
   function beforeLeave(event) {
-    if (!dirty && !saving) return;
+    if (!dirty && !saving && !$('#label-text')?.value.trim()) return;
     event.preventDefault(); event.returnValue=true;
   }
   window.addEventListener('beforeunload',beforeLeave,{signal});
   window.addEventListener('hashchange',()=>{
     const current=new URLSearchParams(location.hash.slice(1)).get('workspace');
     if (current===w.id) return;
-    if (dirty || saving) {
+    if (dirty || saving || $('#label-text')?.value.trim()) {
       history.replaceState(null,'',w.revision?savedURL(w.id):location.pathname+location.search);
       notice('Save or export your current changes before opening another workspace.','error');
     } else location.reload();
   },{signal});
-  title.oninput=()=>{ w.title=title.value; edited(); };
+  title.oninput=()=>{ w.title=title.value; title.removeAttribute('aria-invalid'); edited(); };
   notes.oninput=()=>{ w.notes=notes.value; edited(); };
 
   function showPanel(next) {
@@ -123,6 +184,19 @@ function mount(root, w, open) {
     if (hidden) control.focus();
   }
   small.addEventListener('change',()=>showPanel('canvas'),{signal});
+  function selectionHelp() {
+    const n=w.selection.length;
+    const text=view.mode==='2d' ? (s.dimension===2?'2D drawing · no 3D coordinates to measure.':unavailable?
+      '3D display unavailable. You can still annotate or export.':'Switch to 3D to measure distances and angles.') :
+      n>3?n+' selected. Deselect atoms to measure 2 or 3, or annotate the group.':
+      n===3?'Measure the angle (°). The second atom is the vertex.':
+      n===2?'Measure the distance (Å) or select a third atom for an angle.':
+      n===1?'1 selected. Pick one more for a distance or two more for an angle.':
+      'Select 2 atoms for a distance (Å) or 3 for an angle (°). Then choose Measure.';
+    const hint=$('#measure-help',root);
+    if (hint.textContent!==text || mode==='select' && hint.dataset.tone==='pending')
+      updateStatus(hint,text,n>3 && mode==='measure'?'pending':'');
+  }
   function syncView() {
     const flat=view.mode==='2d';
     for (const name of ['2d','3d','labels']) act(name).setAttribute('aria-pressed',String(name==='labels'?view.labels:view.mode===name));
@@ -130,6 +204,7 @@ function mount(root, w, open) {
     for (const name of ['left','right','up','down']) act(name).disabled=flat || unavailable;
     act('measure').disabled=flat;
     if (flat && mode==='measure') setMode('select');
+    selectionHelp();
     $('#display-style').value=view.style;
     $('#display-style').disabled=flat || unavailable;
     $('#view-help').textContent=unavailable ? 'The original coordinates are preserved.' : flat ?
@@ -152,9 +227,8 @@ function mount(root, w, open) {
     const ids=w.selection;
     $('#selection-size').textContent=ids.length+' selected';
     const names=labelAtoms(s,ids);
-    $('#selection').textContent=mode==='measure'? (
-      (names?names+' · ':'')+(ids.length<2?'Pick two or three atoms.':'Choose Measure to record this '+(ids.length===2?'distance.':'angle.'))
-    ) : names || 'No atoms selected';
+    $('#selection').textContent=names || 'No atoms selected';
+    selectionHelp();
     act('clear').disabled=ids.length===0;
     for (const [id,btn] of atomControls) {
       const i=ids.indexOf(id);
@@ -208,10 +282,9 @@ function mount(root, w, open) {
     if (view.mode!=='3d') return;
     if (![2,3].includes(w.selection.length)) {
       setMode('measure');
-      if (w.selection.length>3) { w.selection=[]; edited(); }
       syncSelection();
-      showPanel('canvas');
-      notice('Select two or three atoms, then choose Measure again.');
+      if (small.matches && panel==='inspect') showPanel('objects');
+      updateStatus($('#measure-help',root),$('#measure-help',root).textContent,'pending');
       return;
     }
     if (w.measurements.length>=500) throw new Error('Remove a measurement first. This workspace has 500.');
@@ -224,7 +297,12 @@ function mount(root, w, open) {
   }
   async function save() {
     if (saving) return;
-    if (!title.value.trim()) { title.focus(); notice('Name this workspace before saving.','error'); return; }
+    if (!title.value.trim()) {
+      title.setAttribute('aria-invalid','true');
+      title.focus();
+      updateStatus(status,'Name this workspace to save, or export a backup.','error');
+      return;
+    }
     dismissNotice();
     const saveButton=act('save');
     const restoreFocus=document.activeElement===saveButton;
@@ -247,7 +325,10 @@ function mount(root, w, open) {
     }
   }
   root.addEventListener('keydown',e=>{
-    if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s') { e.preventDefault(); void save(); }
+    if (!e.isComposing && e.keyCode!==229 && !e.altKey && !e.shiftKey && (e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='s') {
+      e.preventDefault();
+      if (!e.repeat) void save();
+    }
   },{signal});
   $('#display-style').onchange=e=>scene.change({style:e.target.value});
   onAction(root,{
@@ -278,7 +359,7 @@ function mount(root, w, open) {
       if (w.annotations.length>=500) throw new Error('Remove an annotation first. This workspace has 500.');
       promptAnnotation(w,row=>{
         w.annotations.push(row); edited(); observations(); syncSelection(); showPanel('inspect');
-        notice('Annotation added. Save the workspace to keep it.');
+        dismissNotice();
       });
     },
     locate:el=>{
@@ -287,15 +368,16 @@ function mount(root, w, open) {
       if (el.dataset.kind==='measurements' && view.mode==='2d') scene.change({mode:'3d'});
       setMode('select'); edited(); syncSelection(); showPanel('canvas');stage.focus();
     },
-    remove:el=>{
-      w[el.dataset.kind].splice(Number(el.dataset.index),1);
-      observations(); syncSelection(); edited();
-      $('#'+el.dataset.kind).previousElementSibling?.querySelector('button')?.focus();
-    },
+    remove:el=>removeItem(el.dataset.kind,Number(el.dataset.index)),
+    undo:()=>undoRemoval?.(),
+    'hide-feedback':()=>{inform('');act('save').focus();},
     attach:()=>$('#attachment').click(),
-    detach:el=>{w.attachments.splice(Number(el.dataset.index),1);files();edited();act('attach').focus();},
+    detach:el=>removeItem('attachments',Number(el.dataset.index)),
     download:el=>downloadAttachment(w.attachments[el.dataset.index]),
-    save, export:()=>exportOptions(w),
+    save, export:()=>{
+      dismissNotice();
+      exportOptions(w,message=>inform(message));
+    },
   },signal);
   $('.atom-list',root).addEventListener('click',event=>{
     const btn=event.target.closest('button[data-atom]');

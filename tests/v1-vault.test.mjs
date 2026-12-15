@@ -10,7 +10,7 @@ import { DATABASE } from '../web/vault/database.js';
 import {
   decodeAttachment, encodeAttachment, exportVault, exportWorkspace, getWorkspace, hasLegacyData,
   importBackup, limits, listFavorites, listLegacy, listWorkspaces, listWorkspaceSummaries, migrateLegacy,
-  purgeWorkspace, saveWorkspace, setFavorite
+  purgeWorkspace, rememberOpened, saveWorkspace, setFavorite
 } from '../web/vault/index.js';
 
 const favorite = { key: 'compound:caffeine', title: 'Caffeine', url: '/molecules/caffeine' };
@@ -35,6 +35,26 @@ function resetStorage(entries = {}) {
   });
 }
 beforeEach(() => resetStorage());
+
+test('reopening changes only the local list order, without editing the saved workspace or backup', async () => {
+  const a = await saveWorkspace(await sample());
+  const b = await saveWorkspace(await sample());
+  const first = exportWorkspace(a);
+  await new Promise(done => setTimeout(done, 5));
+  await rememberOpened(a.id);
+  const [latest, older] = await listWorkspaceSummaries();
+  assert.equal(latest.id, a.id);
+  assert.equal(older.id, b.id);
+  assert(latest.openedAt > b.updatedAt);
+  assert.deepEqual(await getWorkspace(a.id), a);
+  assert.equal(exportWorkspace(await getWorkspace(a.id)), first);
+  const saved = await saveWorkspace({...a, title:'Updated without a conflicting edit'});
+  assert.equal((await listWorkspaceSummaries()).find(x => x.id === a.id).openedAt, latest.openedAt);
+  const trashed = await saveWorkspace({...saved,deletedAt:new Date().toISOString()});
+  await purgeWorkspace(a.id,trashed.revision);
+  await rememberOpened(a.id);
+  assert.deepEqual((await listWorkspaceSummaries()).map(x => x.id),[b.id]);
+});
 
 function backup(text) {
   return new File([typeof text === 'string' ? text : JSON.stringify(text)], 'test.cvault');

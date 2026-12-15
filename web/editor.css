@@ -3,6 +3,15 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .workbench{display:flex;flex-direction:column;padding:12px 0 16px;gap:12px;--left:clamp(200px,17vw,276px);--right:clamp(292px,23vw,368px)}
 .work-head,.panel-title,.name-input,.stage-actions,.view-actions,.selection-bar,.mobile-panels{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .work-head{gap:16px}
+.work-context,.work-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}
+.work-context{color:var(--muted);font-size:.84rem}
+.work-context a{display:inline-flex;gap:6px;align-items:center;min-height:24px;text-decoration:none}
+.work-context a:hover{text-decoration:underline}
+.work-feedback{background:var(--selected);border-left:3px solid var(--primary);padding-inline:12px 4px}
+.work-feedback span{flex:1;min-width:8em}
+.work-feedback .icon-btn{border:none;background:transparent}
+.editor-section [data-action=attach]{font-size:.84rem;padding:6px}
+#discard-annotation{margin-top:16px;padding-top:12px;border-top:var(--cv-rule)}
 .work-name{min-width:190px;max-width:min(34%,460px);flex:1}
 .name-input{color:var(--muted);gap:5px}
 .name-input input{font-size:1.12rem;font-weight:600;line-height:1.25;background:transparent;border-color:transparent;padding:6px;color:var(--ink)}
@@ -12,7 +21,7 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .toolbar{gap:7px;justify-content:flex-end}
 .toolbar .btn{padding:9px 13px;font-size:.875rem}
 .mobile-panels{display:none}
-.work-grid{display:grid;grid-template-columns:var(--left) minmax(0,1fr) var(--right);height:calc(100dvh - 172px);min-height:550px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.work-grid{display:grid;grid-template-columns:var(--left) minmax(0,1fr) var(--right);height:calc(100dvh - 208px);min-height:550px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
 .work-grid>aside{min-width:0;overflow-y:auto;padding:16px;scrollbar-width:thin}
 .workbench h2{font:600 1.05rem/1.4 var(--sans);letter-spacing:-.015em}
 .workbench h3,.workbench label,.workbench summary{font-size:.88rem}
@@ -29,7 +38,6 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .atom-list button span{font-size:.72rem;margin-left:auto}
 .atom-list i{width:11px;height:11px;border-radius:50%;border:1px solid #26395433;flex:none}
 #inspector{border-left:1px solid var(--line);font-size:.89rem}
-#inspector .context-link{font-size:.85rem;display:flex;align-items:center;gap:7px;margin:12px 0}
 #inspector label{display:block;margin:16px 0 7px}
 #notes{min-height:130px}
 .editor-section{border-top:1px solid var(--line);padding:14px 0 4px;margin-top:14px}
@@ -83,7 +91,8 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
   .work-grid{display:block;height:auto;min-height:0}
   .work-grid>aside{border:none!important;padding:16px}
   .workbench:not([data-panel=objects]) #object-panel,.workbench:not([data-panel=inspect]) #inspector,.workbench:not([data-panel=canvas]) .stage{display:none}
-  .stage{min-height:clamp(460px,calc(100dvh - 290px),780px)}
+  .stage{min-height:clamp(420px,calc(100dvh - 350px),780px)}
+  .work-context{gap:2px 12px}
   .stage .viewer{min-height:260px}
   .atom-list{grid-template-columns:repeat(auto-fill,minmax(85px,1fr));overflow:visible}
   .stage-actions>[data-action=objects],.stage-actions>[data-action=inspect]{display:none}

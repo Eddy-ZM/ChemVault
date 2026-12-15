@@ -10,6 +10,14 @@ function summary(row) {
     recordKey: source.recordKey, atomCount: structure.atoms.length };
 }
 
+// Local display metadata belongs to the existing list projection. Opening a
+// workspace must not touch its revision, update time, export or budget.
+export function rememberOpened(id) {
+  return transaction(['summaries'], true, t => [t.summaries.get(id)], (tables, item) => {
+    if (item && !item.deletedAt) tables.summaries.put({ ...item, openedAt: new Date().toISOString() });
+  });
+}
+
 function readableError(error) {
   if (error instanceof VaultError || error?.name === 'AbortError' && error?.message === 'Import cancelled.') return error;
   const messages = {
@@ -162,7 +170,7 @@ export function update(names, reads, apply, signal) {
     (tables, usage, ...results) => {
       check(usage && Number.isSafeInteger(usage.bytes), 'Storage information is damaged. Back up the vault before retrying.');
       const previous = usage.bytes;
-      function write(name, value, oldValue) {
+      function write(name, value, oldValue, openedAt) {
         usage.bytes += cost(value) - cost(oldValue);
         usage[name] += Number(value !== undefined) - Number(oldValue !== undefined);
         check(usage[name] <= limits[name], 'This vault has reached its record limit. Export your work before continuing.');
@@ -171,7 +179,11 @@ export function update(names, reads, apply, signal) {
         else tables[name].put(value);
         if (name === 'workspaces') {
           if (value === undefined) tables.summaries.delete(oldValue.id);
-          else tables.summaries.put(summary(value));
+          else {
+            const item = summary(value);
+            if (openedAt) item.openedAt = openedAt;
+            tables.summaries.put(item);
+          }
         }
       }
       const result = apply(write, ...results);

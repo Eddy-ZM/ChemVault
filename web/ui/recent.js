@@ -13,7 +13,9 @@ export async function recent() {
       </div>
       <ul class="recent-list">${entries.map(row=>`<li><a href="${savedURL(row.id)}">
         ${icon('notebook-pen',20)}<strong title="${esc(row.title)}">${esc(row.title)}</strong>
-        <time datetime="${esc(row.updatedAt)}">Updated ${dateLabel(row.updatedAt)}</time>
+        ${row.openedAt > row.updatedAt ?
+          `<time datetime="${esc(row.openedAt)}">Opened ${dateLabel(row.openedAt)}</time>` :
+          `<time datetime="${esc(row.updatedAt)}">Updated ${dateLabel(row.updatedAt)}</time>`}
         <span>Open ${icon('arrow-right',16)}</span>
       </a></li>`).join('')}</ul>
       <a class="recent-all" href="/vault">View all in My Vault ${icon('arrow-right',16)}</a>`;

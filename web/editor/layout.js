@@ -7,17 +7,22 @@ export function editorLayout(w) {
     <div class="work-head">
       <div class="work-name">
         <div class="name-input">${icon('pencil-line',17)}<input id="work-title" aria-label="Workspace name" maxlength="200" value="${esc(w.title)}"></div>
-        <span class="small" id="save-state" role="status">${w.revision?'Saved in this browser':'New workspace'}</span>
+        <span class="small" id="save-state" role="status">${w.revision?'Saved in this browser':'New workspace · save in this browser'}</span>
       </div>
       <div class="actions toolbar">
         ${button('open','Open','folder-open')}
         ${button('select','Select','mouse-pointer-2','', 'aria-pressed="true"')}
-        ${button('measure','Measure','ruler','',is3D?'':'disabled')}
+        ${button('measure','Measure','ruler','','aria-describedby="measure-help" '+(is3D?'':'disabled'))}
         ${button('annotate','Annotate','tag')}
         ${button('export','Export','download')}
-        ${button('save','Save','save','primary')}
+        ${button('save','Save','save','primary','aria-keyshortcuts="Control+s Meta+s" aria-describedby="save-state"')}
       </div>
     </div>
+    <div class="work-context small">
+      ${source.kind==='library'?'<a class="context-link" href="'+esc(source.links[0].url)+'">'+icon('arrow-left',16)+' '+(source.entryKey?'Back to guide':'Molecule record')+'</a>':''}
+      <span id="measure-help" role="status"></span>
+    </div>
+    <div class="work-feedback small" hidden><span role="status"></span>${button('undo','Undo removal','undo-2','quiet','hidden')}${tool('hide-feedback','Dismiss update','x')}</div>
     <div class="mobile-panels">
       ${button('objects','Atoms','list','', 'aria-controls="object-panel" aria-expanded="false"')}
       ${button('canvas','Structure','box','', 'aria-pressed="true"')}
@@ -57,13 +62,12 @@ export function editorLayout(w) {
       </section>
       <aside id="inspector" aria-label="Notes and observations">
         <div class="panel-title"><h2>Notebook</h2>${tool('inspect','Collapse notes panel','panel-right-close')}</div>
-        ${source.entryKey==='article:cyclohexane-chair'?'<a class="context-link" href="/knowledge/cyclohexane-chair">'+icon('book-open',16)+' The cyclohexane chair</a>':''}
         <label for="notes">Notes</label>
         <textarea id="notes" maxlength="100000" rows="5" placeholder="Record what you notice…"></textarea>
         <div class="editor-section"><h3>Measurements</h3><div id="measurements"></div></div>
         <div class="editor-section"><div class="panel-title"><h3>Annotations</h3>${tool('annotate','Add annotation','plus')}</div><div id="annotations"></div></div>
         <div class="editor-section">
-          <div class="panel-title"><h3>Files</h3>${tool('attach','Attach file','paperclip')}</div>
+          <div class="panel-title"><h3>Files</h3>${button('attach','Attach file','paperclip','quiet')}</div>
           <input type="file" id="attachment" hidden>
           <div id="attachments"></div>
           <small>Up to 5 MiB per attachment, 8 MiB total. Download only files you trust.</small>
