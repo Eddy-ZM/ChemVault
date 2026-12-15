@@ -1,8 +1,11 @@
 import { atomDetail, esc, icon, button, tool, linkToSource } from '../ui/html.js';
+import { studioEdit } from '../ui/compound.js';
+import { publicCID } from './pubchem.js';
 
 export function editorLayout(w) {
   const {structure:s,source}=w;
   const is3D=s.dimension===3;
+  const cid=publicCID(w);
   return `<h1 class="sr-only">Molecular workbench</h1>
     <div class="work-head">
       <div class="work-name">
@@ -19,7 +22,10 @@ export function editorLayout(w) {
       </div>
     </div>
     <div class="work-context small">
+      ${button('find','Find molecule','search','','aria-haspopup="dialog"')}
+      ${cid?studioEdit(cid):''}
       ${source.kind==='library'?'<a class="context-link" href="'+esc(source.links[0].url)+'">'+icon('arrow-left',16)+' '+(source.entryKey?'Back to guide':'Molecule record')+'</a>':''}
+      ${cid && source.kind==='import'?linkToSource({label:'PubChem CID '+cid,url:'https://pubchem.ncbi.nlm.nih.gov/compound/'+cid}):''}
       <span id="measure-help" role="status"></span>
     </div>
     <div class="work-feedback small" hidden><span role="status"></span>${button('undo','Undo removal','undo-2','quiet','hidden')}${tool('hide-feedback','Dismiss update','x')}</div>
@@ -31,7 +37,7 @@ export function editorLayout(w) {
     <div class="work-grid">
       <aside id="object-panel" aria-label="Structure and atoms">
         <div class="panel-title"><h2>Structure</h2>${tool('objects','Collapse atom list','panel-left-close')}</div>
-        <div class="object-name">${icon('box',20)}<div><strong>${esc(source.kind==='library'?source.recordKey.slice(9):s.title)}</strong>
+        <div class="object-name">${icon('box',20)}<div><strong>${esc(source.kind==='library'?source.recordKey.slice(9):cid?'PubChem CID '+cid:s.title)}</strong>
           <small>${s.atoms.length} atoms · ${s.bonds.length} bonds</small></div></div>
         <p class="small">${esc(source.method)}</p>
         <div class="panel-title"><h3>Atoms</h3><span id="selection-size"></span></div>

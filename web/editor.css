@@ -7,6 +7,9 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .work-context{color:var(--muted);font-size:.84rem}
 .work-context a{display:inline-flex;gap:6px;align-items:center;min-height:24px;text-decoration:none}
 .work-context a:hover{text-decoration:underline}
+.work-context [data-action=find]{font-size:.86rem;padding:7px 12px;color:var(--primary);border-color:var(--line)}
+.work-context .edit-structure{font-size:.86rem;min-height:44px}
+.work-context #measure-help{min-width:0;flex:1 1 19rem}
 .work-feedback{background:var(--selected);border-left:3px solid var(--primary);padding-inline:12px 4px}
 .work-feedback span{flex:1;min-width:8em}
 .work-feedback .icon-btn{border:none;background:transparent}
@@ -99,6 +102,11 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
   #notes{min-height:156px}
 }
 @media(max-width:680px){
+  .work-context .context-link,.work-context .source-link{margin-right:auto}
+  .work-context #measure-help{flex-basis:100%}
+  .work-context [data-action=find],.work-context .edit-structure{font-size:.81rem;gap:5px}
+  .work-context [data-action=find]{padding:7px}
+  .work-context .edit-structure .ico:first-child{display:none}
   .toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
   .toolbar .btn,.mobile-panels .btn{font-size:.82rem;gap:5px;padding:7px 2px}
   .toolbar .ico,.mobile-panels .ico{width:16px}

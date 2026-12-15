@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { Molecule } from 'openchemlib';
 import { parseStructure } from '../chem/parse.js';
 import { chair } from './guide.js';
+import { attachCompoundNames } from '../catalog/compound-index.mjs';
 
 const dir = new URL('./structures/', import.meta.url);
 const identities = JSON.parse(fs.readFileSync(new URL('identities.json', dir)));
@@ -11,7 +12,7 @@ const additions = {
 };
 
 export async function buildLibrary(migrated) {
-  const records = [...migrated];
+  const records = migrated.map(row => row.type==='compound' && !row.generated ? {...row} : row);
   const models = new Map();
   for (const identity of identities) {
     const { id, CID, conformer, Title, MolecularFormula, InChIKey, IUPACName, SMILES } = identity;
@@ -83,6 +84,7 @@ export async function buildLibrary(migrated) {
       sources: target.sources.some(s => s.url === reference.url) ? target.sources : [...target.sources, reference],
     };
   }
+  attachCompoundNames(records, models);
   records.unshift(chair);
   return { models, records };
 }

@@ -4,20 +4,6 @@ const normalize = text => text.normalize("NFKC").replace(/[‐‑‒–—−]/g
   .replace(/[αβγπσεδ]/g, char => greek[char])
   .replace(/\s+/g, " ").replace(/ ?\/ ?/g, "/").toLowerCase().trim();
 const rank = row => row.article || row.hasStructure ? 0 : row.generated ? 2 : 1;
-// Search-only labels for specific, structure-bound PubChem identities.
-// An unassigned formula or a similar title never inherits these aliases.
-const namesByCid = new Map([
-  [2244,'阿司匹林'],[2519,'咖啡因'],[1983,'对乙酰氨基酚'],[240,'苯甲醛'],
-  [7410,'苯乙酮'],[7501,'苯乙烯'],[338,'水杨酸'],[6342,'乙腈'],
-  [8028,'四氢呋喃'],[931,'萘'],[7416,'硝基苯'],[8857,'乙酸乙酯'],
-  [8471,'三乙胺'],[887,'甲醇'],[702,'乙醇'],[180,'丙酮'],[3283,'乙醚'],
-  [1140,'甲苯'],[6344,'二氯甲烷'],[6212,'三氯甲烷'],[8058,'正己烷'],
-  [241,'苯'],[996,'苯酚'],[712,'甲醛'],[176,'乙酸'],[222,'氨'],
-  [784,'过氧化氢'],[807,'碘单质'],[6115,'苯胺'],[679,'二甲基亚砜'],
-  [6228,'N,N-二甲基甲酰胺'],[1049,'吡啶'],[7918,'乙酸酐'],[243,'苯甲酸'],
-  [24408,'溴单质'],[24526,'氯气'],[681,'多巴胺'],[7967,'环己酮'],
-  [8078,'环己烷'],[962,'水']
-]);
 // These public entries have their own record keys. Do not assign a compound's
 // structure or CID to a similarly named reagent or a worked example.
 const labelsByKey = new Map([
@@ -53,8 +39,16 @@ export function makeIndex(records) {
     if (record.identity?.SMILES) row.smiles = record.identity.SMILES;
     if (row.hasStructure && record.identity?.CID) {
       row.cid = record.identity.CID;
-      const name = namesByCid.get(row.cid);
-      if (name) row.aliases = [...new Set([...(row.aliases || []),name])];
+    }
+    if (record.lookup) {
+      const {cid,names,record:modelKey,version} = record.lookup;
+      row.aliases = [...new Set([...(row.aliases || []), ...names])];
+      if (!row.cid) {
+        row.publicCid = cid;
+        if (!modelKey) row.identifiers = [...new Set([...(row.identifiers || []), String(cid)])];
+      }
+      if (version) row.version = version;
+      if (modelKey) row.modelKey = modelKey;
     }
     if (record.sources?.length) row.references = record.sources.length;
     if (!generated) {
@@ -91,16 +85,16 @@ function score(row, term, words, original, id) {
   // must not conflate separate compounds with distinct compositions.
   const fields = [row.key, title, row.typeLabel, row.topic, ...(row.aliases || [])];
   const text = normalize(fields.join(" ")) + " " + (row.terms || "");
-  return words.every(word => text.includes(word) || normalize(row.formula) === word ||
+  return words.every(word => text.includes(word) || (row.formula && normalize(row.formula) === word) ||
     row.notation === word || (word.includes("/") && row.notation?.includes(word))) ? 40 : 0;
 }
 
 // Only strip explicit requests to look something up. Keep identifiers and
 // chemical punctuation intact and show all entities that share a formula.
-function queryText(input) {
+export function queryText(input) {
   const q = input.trim();
-  const en = /^(?:show me |find |look up |what is )(?:the )?(?:(?:3d )?(?:structure|model) of )?(.+?)\??$/i.exec(q);
-  const zh = /^(?:请)?(?:查找|查询|搜索|查看)\s*(.+?)(?:的(?:三维|3D|分子)?结构)?[？?]?$/iu.exec(q);
+  const en = /^(?:show me |find |look up |what is |edit |open )(?:the )?(?:(?:3d )?(?:structure|model) of )?(.+?)\??$/i.exec(q);
+  const zh = /^(?:请)?(?:查找|查询|搜索|查看|打开|编辑)\s*(.+?)(?:的(?:三维|3D|分子)?结构)?[？?]?$/iu.exec(q);
   const structure = /^(?:the )?(?:3d )?(?:structure|model) of (.+)$/i.exec(q) ||
     /^([\p{Script=Han}]+)的(?:三维|3D|分子)?结构[？?]?$/iu.exec(q);
   return (en || zh || structure)?.[1].trim() || q;
@@ -118,7 +112,7 @@ function matchReason(row,relevance,term) {
 }
 
 /** Return every matching record. Ordering is stable within the same relevance band. */
-export function search(index, { q = "", type = "", topic = "", scope = "all", explain = false } = {}) {
+export function search(index, { q = "", type = "", topic = "", scope = "all", explain = false, exact = false } = {}) {
   const original = queryText(q || "");
   const term = normalize(original)
     .replace(/^(?:reduce (?:a )?)?ketones?\s*(?:→|->|to|into)\s*(?:an? )?(?:secondary )?alcohols?$/, "ketone to alcohol");
@@ -131,9 +125,17 @@ export function search(index, { q = "", type = "", topic = "", scope = "all", ex
     if (type && type !== "all" && row.type !== type) continue;
     if (topic && topic !== "all" && row.topic !== topic) continue;
     const relevance = term ? score(row, term, words, original, id) : 1;
+    if (exact && relevance < 90) continue;
+    // Public name shortcuts supplement a query. Do not count them as local
+    // records or let a broad topic match manufacture a PubChem identity.
+    if (row.publicOnly && (!term || (relevance<70 && !row.aliases.some(a=>normalize(a).startsWith(term))))) continue;
     if (relevance) matches.push({ row, relevance });
   }
-  if (term) matches.sort((a, b) => b.relevance - a.relevance || rank(a.row) - rank(b.row));
+  // A reagent heading may be an exact synonym of an editable compound.
+  // Prefer the molecule for a precise lookup, while preserving every result.
+  const editable=({row,relevance})=>Number(relevance>=95 && row.type==='compound' && !!(row.cid||row.publicCid));
+  if (term) matches.sort((a, b) => editable(b)-editable(a) ||
+    b.relevance - a.relevance || rank(a.row) - rank(b.row));
   return matches.map(({row,relevance}) => explain && term ?
     {...row, match:matchReason(row,relevance,term)} : row);
 }

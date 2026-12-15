@@ -193,6 +193,33 @@ async function run(name) {
     assert.equal(await $('[data-model]').count(),0);
     check('filters, pagination, history, refresh and generated series');
   }
+  async function compoundSearch() {
+    const initial=requests.length;
+    await page.goto('/molecules');
+    await ready('/molecules');
+    const field=$('#catalog-form input');
+    await field.fill('布洛芬');
+    const suggestion=$('.name-suggestions li').first();
+    assert.equal(await suggestion.locator('[data-cid]').getAttribute('data-cid'),'3672');
+    assert.equal(new URL(await suggestion.locator('.edit-structure').getAttribute('href')).search,'?mode=search&cid=3672');
+    await field.press('Enter');
+    await ready('/molecules?'+new URLSearchParams({q:'布洛芬'}));
+    assert.equal(await $('.name-suggestions:visible').count(),0);
+    assert.equal(await $('#match-list [data-cid]').first().getAttribute('href'),'/workbench?pubchem=3672');
+    await page.goto('/workbench?pubchem=3672');
+    await action('fetch').waitFor();
+    await $('h1').filter({hasText:/Ibuprofen.*CID 3672/}).waitFor();
+    assert.equal(requests.length,initial);
+    await action('find').click();
+    const find=$('dialog.finder input');
+    await find.fill('咖啡因');
+    await $('dialog.finder [data-cid="2519"]').click();
+    await $('#notes').waitFor();
+    assert.equal(await $('#work-title').inputValue(),'Caffeine');
+    assert.equal(await $('[data-atom]').count(),24);
+    assert.equal(requests.length,initial);
+    check('type a name, follow a public link without sending it, and load a pinned structure in Workbench');
+  }
   async function routes() {
     for (const [from,to] of name==='chromium'?legacy:legacy.slice(0,1)) {
       await page.goto(from,{waitUntil:'commit'});
@@ -260,10 +287,14 @@ async function run(name) {
     await lookup('name/caffeine',500,/could not complete/);
     await delay(850); // The public lookup enforces 800 ms between requests.
     await lookup('name/caffeine',200,/PubChem records/);
-    const result=$('#external li a');
+    const result=$('#external li a.source-link');
     assert.equal(await result.getAttribute('href'),pubchem+'/compound/2519');
     assert.match(await result.getAttribute('rel'),/noreferrer/);
     assert.ok((await $('#external li').innerText()).includes(row.InChIKey));
+    assert.equal(await $('#external li [data-load-public]').getAttribute('href'),'/workbench?pubchem=2519');
+    const target=new URL(await $('#external li .edit-structure').getAttribute('href'));
+    assert.equal(target.pathname,'/molecule/');
+    assert.deepEqual(Object.fromEntries(target.searchParams),{mode:'search',cid:'2519'});
     await screenshot('pubchem-mock');
     await action('pubchem').click();
     await result.waitFor();
@@ -307,6 +338,7 @@ async function run(name) {
       await failures();
       await external();
     }
+    await compoundSearch();
     await routes();
     const report={engine:name,version:browser.version(),preview:origin,status:'passed',checks,legacyRoutes:name==='chromium'?legacy.length:1,
       mockedRequests:requests,unexpectedExternal:outbound.length,scriptOrPrivacyErrors:errors.length};

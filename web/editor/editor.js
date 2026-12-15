@@ -5,6 +5,10 @@ import { initialView, elementColor } from '../view/geometry.js';
 import { getModel, fromModel, linkAtoms, measurementLabel } from './workspace.js';
 import { openFile, exportOptions, downloadAttachment } from './files.js';
 import { editorLayout } from './layout.js';
+import { findMolecule } from './finder.js';
+import { loadPublicWorkspace } from './pubchem.js';
+import { takePublicChoice } from '../ui/compound.js';
+import { compoundNames } from '../catalog/names.js';
 import { $, $$, confirmAction, dismissNotice, errorMessage, failure, modal, notice, onAction, savedURL, updateStatus } from '../ui/common.js';
 import { atomDetail, button, icon, esc, labelAtoms, tool } from '../ui/html.js';
 
@@ -47,7 +51,10 @@ export async function startEditor(root) {
     checkWorkspace(w);
     dispose();
     dismissNotice();
-    if (replace) history.replaceState(null,'',w.revision?savedURL(w.id):'/workbench');
+    if (replace) {
+      const record=w.source.kind==='library'?'?'+new URLSearchParams({record:w.source.recordKey,version:w.source.version}):'';
+      history.replaceState(null,'',w.revision?savedURL(w.id):'/workbench'+record);
+    }
     dispose=mount(root,w,open);
     // A failed recency update must never lock the user out of a saved file.
     if (w.revision) void rememberOpened(w.id).catch(() => {});
@@ -58,6 +65,60 @@ export async function startEditor(root) {
       if (w) open(w,true);
       else location.assign('/vault');
     }});
+  }
+  // Enter the finder without opening an unrelated example. A deep link
+  // containing a CID must not itself trigger a third-party request.
+  if (!id && !params.has('record') && (params.has('find') || params.has('pubchem'))) {
+    const raw=params.get('pubchem'), cid=Number(raw);
+    const valid=params.getAll('pubchem').length===1 && /^[1-9]\d*$/.test(raw) && Number.isSafeInteger(cid);
+    const initial=valid?'CID '+cid:(params.get('find')||'').slice(0,300);
+    const granted=valid && takePublicChoice(cid);
+    root.innerHTML=`<section class="panel empty">
+      <h1>${valid?'PubChem CID '+cid:'Find a molecule'}</h1>
+      <p role="status">${valid?'Load this public CID from PubChem. Workbench opens 3D coordinates when available, otherwise a 2D drawing.':'Find a structure by name or start from your own file.'}</p>
+      <div class="actions">${valid?button('fetch','Load from PubChem','download','primary'):''}
+        ${button('find','Find molecule','search',valid?'':'primary')}
+        ${button('open','Open local file','folder-open')}
+        ${button('cancel','Cancel','x','','hidden')}
+      </div></section>`;
+    const status=$('[role=status]',root),cancel=$('[data-action=cancel]',root);
+    const choose=()=>findMolecule({open,initial});
+    $('[data-action=open]',root).onclick=chooseFile;
+    $('[data-action=find]',root).onclick=choose;
+    if (valid) {
+      // A cross-site link can only supply a CID. Look up its label locally,
+      // never use text from a URL as the identity of a loaded structure.
+      let title=granted;
+      if (!title) void compoundNames().then(rows=>{
+        title=rows.find(r=>(r.cid||r.publicCid)===cid)?.title;
+        if (title && status.isConnected) $('h1',root).textContent=title+' · PubChem CID '+cid;
+      }).catch(()=>{}); // Offline name lookup still leaves the CID available.
+      const load=async()=>{
+        const ctrl=new AbortController();
+        const buttons=$$('button:not([data-action=cancel])',root);
+        buttons.forEach(b=>b.disabled=true);
+        cancel.hidden=false;
+        cancel.onclick=()=>ctrl.abort();
+        window.addEventListener('pagehide',()=>ctrl.abort(),{signal:ctrl.signal,once:true});
+        updateStatus(status,'Loading CID '+cid+' from PubChem…');
+        try {
+          const next=await loadPublicWorkspace(cid,title||'',ctrl.signal);
+          ctrl.signal.throwIfAborted();
+          if (title) next.title=title.slice(0,200);
+          open(next,true);
+        } catch(error) {
+          updateStatus(status,ctrl.signal.aborted?'Loading cancelled.':errorMessage(error),ctrl.signal.aborted?'':'error');
+        } finally {
+          ctrl.abort();
+          buttons.forEach(b=>b.disabled=false);
+          cancel.hidden=true;
+        }
+      };
+      $('[data-action=fetch]',root).onclick=load;
+      if (granted) await load();
+    } else if (raw!==null) updateStatus(status,'Invalid PubChem CID. Search by compound name instead.','error');
+    else choose();
+    return;
   }
   // Opening a private file must not depend on loading a public example.
   if (!id && params.get('open')==='file') {
@@ -332,6 +393,11 @@ function mount(root, w, open) {
   },{signal});
   $('#display-style').onchange=e=>scene.change({style:e.target.value});
   onAction(root,{
+    find:()=>findMolecule({open,canReplace:()=>{
+      if (saving) throw new Error('Wait for the current save to finish.');
+      if (!dirty) return true;
+      return confirmAction('Replace unsaved work?','Save or export your current changes before switching molecules to keep them.','Discard and open');
+    }}),
     open:async()=>{
       if (dirty && !await confirmAction('Open another file?','Opening a file will replace unsaved changes in this tab. Save or export first to keep them.','Choose file')) return;
       openFile({

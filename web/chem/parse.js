@@ -81,9 +81,41 @@ function readBond(line, atoms, edges) {
   const order = integer(line.slice(6, 9), 'Missing bond order.');
   check(order >= 1 && order <= 4, 'Only single, double, triple and aromatic bonds are supported.');
   const stereo = integer(line.slice(9, 12), 'Invalid bond stereo code.', true);
-  check((order === 1 ? [0, 1, 4, 6] : order === 2 ? [0, 3] : [0]).includes(stereo),
-    'Unsupported stereochemistry for this bond order.');
   return { a: atoms[a - 1].id, b: atoms[b - 1].id, order, stereo };
+}
+
+// Some 2D PubChem records (e.g. CID 516875) project wedged Mn=O bonds.
+// OpenChemLib reads those as single bonds and assumes a maximum valence of
+// six. Recognize only a complete permanganate ion, independently of its
+// counterion, title or CID. No stereocentre is specified by the three =O.
+function permanganate(atoms, bonds, id) {
+  const central = atoms[Number(id.slice(1)) - 1];
+  if (central.element !== 'Mn' || central.charge !== 0) return false;
+  const attached = bonds.filter(bond => bond.a === id || bond.b === id);
+  if (attached.length !== 4 || attached.filter(b => b.order === 2).length !== 3) return false;
+  return attached.every(({ a, b, order }) => {
+    const terminal = a === id ? b : a;
+    const oxygen = atoms[Number(terminal.slice(1)) - 1];
+    return (order === 1 || order === 2) && oxygen.element === 'O' && oxygen.charge === order - 2 &&
+      bonds.filter(edge => edge.a === terminal || edge.b === terminal).length === 1;
+  });
+}
+
+const projectedDouble = ({ order, stereo }) => order === 2 && (stereo === 1 || stereo === 6);
+
+function validationMol({ atoms, bonds, mol }) {
+  if (!bonds.some(projectedDouble)) return mol;
+  // Adjust only the toolkit input. Rendering, IDs, saves and exports use
+  // the unmodified source coordinates, bond orders and projection codes.
+  const lines = mol.split('\n');
+  bonds.forEach((bond, i) => {
+    if (!projectedDouble(bond)) return;
+    const atom = 3 + Number(bond.a.slice(1));
+    const edge = 4 + atoms.length + i;
+    lines[atom] = lines[atom].slice(0, 48).padEnd(48) + '  7' + lines[atom].slice(51);
+    lines[edge] = lines[edge].slice(0, 9) + '  0' + lines[edge].slice(12);
+  });
+  return lines.join('\n');
 }
 
 function edgeKey(a, b) {
@@ -150,6 +182,12 @@ function readRecord(record, index, format) {
     const header = lines[1];
     const code = header.slice(20, 22);
     const dimension = code === '3D' || (code !== '2D' && /(?:^|\s)3D\s*$/.test(header)) ? 3 : 2;
+    for (const bond of bonds) {
+      const allowed = bond.order === 1 ? [0, 1, 4, 6] : bond.order === 2 ? [0, 3] : [0];
+      check(allowed.includes(bond.stereo) ||
+        (dimension === 2 && projectedDouble(bond) && permanganate(atoms, bonds, bond.a)),
+      'Unsupported stereochemistry for this bond order.');
+    }
     check(dimension === 3 || atoms.every((atom) => atom.z === 0),
       'Nonzero Z coordinates require a 3D header. Check the coordinate units and file dimension.');
     if (dimension === 3) {
@@ -199,10 +237,10 @@ function verifyMap(molecule, ordinals, { atoms, bonds }) {
 }
 
 function makeLayout(record) {
-  const { atoms, dimension, mol } = record;
+  const { atoms, dimension } = record;
   let molecule;
   try {
-    const parsed = Molecule.fromMolfileWithAtomMap(mol);
+    const parsed = Molecule.fromMolfileWithAtomMap(validationMol(record));
     molecule = parsed.molecule;
     const ordinals = new Array(atoms.length);
     parsed.map.forEach((index, i) => { ordinals[index] = i + 1; });

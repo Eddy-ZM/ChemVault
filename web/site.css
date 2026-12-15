@@ -2,6 +2,7 @@
 @import './collections.css';
 @import './home.css';
 @import './styles/records-review.css';
+@import './styles/compound-search.css';
 
 :root{
   color-scheme:light;

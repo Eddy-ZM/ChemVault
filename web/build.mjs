@@ -6,6 +6,7 @@ import { emitDesign } from '../design/sync.mjs';
 import { version as designVersion } from '../design/products.mjs';
 import { migrate } from './catalog/migrate.mjs';
 import { makeIndex } from './catalog/search.js';
+import { compoundIndex } from './catalog/compound-index.mjs';
 import { LEGACY_PAGES } from './catalog/legacy.js';
 import { buildLibrary } from './content/library.mjs';
 import { caseFile } from './content/case-file.mjs';
@@ -38,6 +39,8 @@ export async function bundle(out) {
   await build({
     entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js','web/site.css','web/editor.css','web/secondary.css'],
     outdir:path.join(out,'v1'),outbase:'web',
+    // Workers may change even when the shared design version stays fixed.
+    define:{__CV_BUILD__:JSON.stringify(process.env.CF_PAGES_COMMIT_SHA?.match(/^[\da-f]{12}/i)?.[0]||'')},
     // A cached miss for a shared module must not follow it into a new shell release.
     // Keep the content hash for updates within that release.
     chunkNames:`assets/${designVersion}-[name]-[hash]`,assetNames:'assets/[name]-[hash]',
@@ -93,6 +96,7 @@ export async function buildProduct(out) {
   const summary={...migrated.summary,added:records.length-source.records.length,publicRecords:records.length,linkedModels:models.size};
   write('v1/migration.json',JSON.stringify(summary,null,2));
   write('v1/catalog.json',JSON.stringify(index));
+  write('v1/compound-names.json',JSON.stringify(compoundIndex(index)));
   write('v1/knowledge.json',JSON.stringify(index.filter(r=>r.type!=='compound')));
   console.log('V1 public migration',summary);
   write('index.html',home(records,models));

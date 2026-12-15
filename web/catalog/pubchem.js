@@ -1,4 +1,19 @@
-// Only called by the explicit lookup button on a public search page.
+import { compoundNames } from './names.js';
+import { queryText, search } from './search.js';
+
+// Translate exact, unambiguous local aliases only on explicit public lookup.
+// A formula, topic, or similar word is never a reason to pick the first CID.
+export async function lookupCompound(term, signal) {
+  const q=queryText(term);
+  if (/\p{Script=Han}/u.test(q)) {
+    const matches=search(await compoundNames(),{q,exact:true});
+    signal.throwIfAborted();
+    if (matches.length>1) throw new Error('Several compounds match. Choose a specific result or enter its CID.');
+    if (matches.length===1) return lookupPublicName('CID '+(matches[0].cid||matches[0].publicCid),signal);
+  }
+  return lookupPublicName(q,signal);
+}
+
 const cache = new Map();
 let nextRequest=0;
 export async function lookupPublicName(term, signal) {
@@ -11,7 +26,7 @@ export async function lookupPublicName(term, signal) {
   if (cached && cached.until>now) return cached.rows;
   if (now<nextRequest) throw new Error('PubChem requests are paused. Please wait a moment and retry.');
   nextRequest=now+800;
-  const cid=key.match(/^(?:CID\s*)?(\d+)$/i);
+  const cid=key.match(/^(?:(?:pubchem\s+)?cid[:\s]*)?(\d+)$/i);
   const path=cid?'cid/'+cid[1]:'name/'+encodeURIComponent(key);
   let response;
   try {
@@ -30,10 +45,13 @@ export async function lookupPublicName(term, signal) {
   if (!response.ok) throw new Error('PubChem could not complete the lookup. Retry later.');
   const list=(await response.json().catch(()=>null))?.PropertyTable?.Properties;
   if (!Array.isArray(list) || list.some(r=>!Number.isSafeInteger(r?.CID) || r.CID<=0 ||
-    typeof r.Title!=='string'||typeof r.MolecularFormula!=='string'||typeof r.InChIKey!=='string')) {
+    (cid && r.CID!==Number(cid[1])) || typeof r.MolecularFormula!=='string'||!r.MolecularFormula ||
+    typeof r.InChIKey!=='string'||!r.InChIKey)) {
     throw new Error('The PubChem response was incomplete. Retry the lookup later.');
   }
-  const rows=list.slice(0,10).map(r=>({cid:r.CID,title:r.Title,formula:r.MolecularFormula,key:r.InChIKey}));
+  const rows=list.slice(0,10).map(r=>({cid:r.CID,
+    title:typeof r.Title==='string' && r.Title.trim()?r.Title.trim():'PubChem CID '+r.CID,
+    formula:r.MolecularFormula,key:r.InChIKey}));
   if (cache.size>=12) cache.delete(cache.keys().next().value);
   cache.set(key,{rows,until:Date.now()+300000});
   return rows;

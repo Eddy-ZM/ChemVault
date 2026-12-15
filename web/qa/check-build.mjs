@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { LEGACY_PAGES } from '../catalog/legacy.js';
 import { migrate } from '../catalog/migrate.mjs';
 import { makeIndex } from '../catalog/search.js';
+import { compoundIndex } from '../catalog/compound-index.mjs';
 import { buildLibrary } from '../content/library.mjs';
 import { verifyPins } from '../content/pin.mjs';
 import { secondaryURLs } from '../pages/secondary.mjs';
@@ -125,6 +126,8 @@ async function inspectCatalog() {
   const {records,models}=await buildLibrary(migrated.records);
   const index=json('v1/catalog.json'), expected=makeIndex(records);
   check(isDeepStrictEqual(index,expected),'public index differs from source','v1/catalog.json');
+  check(isDeepStrictEqual(json('v1/compound-names.json'),JSON.parse(JSON.stringify(compoundIndex(expected)))),
+    'compound names differ from public identities','v1/compound-names.json');
   check(isDeepStrictEqual(json('v1/knowledge.json'),expected.filter(row=>row.type!=='compound')),
     'knowledge index differs from source','v1/knowledge.json');
   const summary=json('v1/migration.json');

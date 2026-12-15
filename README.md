@@ -6,6 +6,14 @@ ChemVault is a chemistry knowledge and research-workflow product for finding sci
 
 Browse **Knowledge** to read about chemistry and **Molecules** to search by name, formula, synonym or identifier. Search results keep different chemical identities separate. A record shows its sources, review status and any available structural models. Generated catalogue entries are marked for review.
 
+### Find a molecule to edit
+
+Start typing an English or Chinese name (for example **ibuprofen** or **布洛芬**) on the homepage, in search, or with **Find molecule** in Workbench. Choose **Edit structure** to open the selected public CID in Molecule Studio. Use **Edit SMILES** and **Load SMILES** there. This leaves the Workbench notebook untouched. For measurements or annotations, choose **Open in Workbench** or **Open from PubChem**.
+
+The [public name list](web/catalog/compound-names.json) maps 2,829 names and aliases to 731 CIDs. It includes 40 pinned structures. Other matches load a CID-checked SDF from PubChem on demand. If there is no 3D conformer, Workbench displays the 2D record with physical measurements disabled. To look beyond the list, choose **Search PubChem** with an English name or CID. Typing in the finder does not contact PubChem.
+
+Names are editorial lookup aids. The identifiers were checked against [PubChem](https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest), with [Wikidata CID](https://www.wikidata.org/wiki/Property:P662) and [InChIKey](https://www.wikidata.org/wiki/Property:P235) cross-checks where available. Verify the CID and stereochemistry before use. After a list change, regenerate the Studio and Chinese site copies with their sync scripts and rerun the search tests in all three repositories.
+
 ### Follow a structure into Workbench
 
 1. Search for cyclohexane and read **The cyclohexane chair**. Choose **Open in Workbench** to load the article’s model and its two hydrogen labels.

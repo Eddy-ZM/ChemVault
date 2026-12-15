@@ -1,9 +1,18 @@
 import { $, dismissNotice, errorMessage, failure, fetchData, modal, onAction, notice } from './ui/common.js';
 import { searchBox, service } from './pages/shell.js';
 import { resolveLegacy } from './catalog/legacy.js';
+import { rememberPublicChoice } from './ui/compound.js';
 
 const root=$('#main'), kind=document.body.dataset.page;
 const query=new URLSearchParams(location.search);
+document.addEventListener('click',rememberPublicChoice);
+
+function suggest(form) {
+  form.addEventListener('input',async()=>{
+    const module=await import('./ui/name-suggestions.js').catch(()=>null);
+    if (module && form.isConnected) module.suggestCompounds(form);
+  },{once:true});
+}
 
 // A saved workspace owns the fragment. Moving keyboard focus to its
 // content must not replace that ID or trigger workspace navigation.
@@ -40,6 +49,7 @@ function globalSearch(target) {
   el.addEventListener('close',()=>{
     if (target.isConnected) target.focus({preventScroll:true});
   },{once:true});
+  suggest($('form',el));
   $('input',el).focus();
 }
 trigger.onclick=event=>{
@@ -50,6 +60,7 @@ trigger.onclick=event=>{
 onAction(document,{dismiss:dismissNotice});
 const searchField=$('.search-box input',root);
 if (searchField) {
+  if (kind==='home') suggest(searchField.form);
   new ResizeObserver(()=>{
     const em=searchField.clientWidth/parseFloat(getComputedStyle(searchField).fontSize);
     searchField.placeholder=em>22?'Search a name, formula, topic or identifier':em>12?'Name, formula or topic':em>9?'Name or formula':'Search';

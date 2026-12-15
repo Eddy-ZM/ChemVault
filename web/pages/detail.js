@@ -3,6 +3,7 @@ import { measure } from '../chem/index.js';
 import { chair } from '../content/guide.js';
 import { diagram } from '../view/drawing.js';
 import { page } from './shell.js';
+import { studioEdit, compoundActions } from '../ui/compound.js';
 
 export function bookmark() {
   return button('favorite','Save to favorites','bookmark','', 'disabled aria-pressed="false"');
@@ -148,6 +149,9 @@ export function knowledge(r,model,example) {
 const row=(label,value,code=false)=>value?`<div><dt>${esc(label)}</dt><dd${code?' class="mono"':''}>${esc(value)}</dd></div>`:'';
 export function molecule(r,m) {
   const ident=r.identity;
+  const lookup=r.lookup;
+  const structureActions=m?linkedModel(m)+studioEdit(ident.CID):
+    lookup?compoundActions({...r,publicCid:lookup.cid,version:lookup.version,modelKey:lookup.record}):'';
   const aliases=r.aliases.filter(x=>x.toLowerCase()!==r.title.toLowerCase());
   const cas=r.identifiers.find(v=>/^\d{2,7}-\d\d-\d$/.test(v));
   const facts=row('Also known as',aliases.join(' · '))+row('CAS RN · catalogue',cas)+
@@ -160,7 +164,8 @@ export function molecule(r,m) {
         <div class="kicker">${r.generated?'Series entry':'Molecule record'}</div>
         <h1>${esc(r.title)}</h1><div class="meta">${r.formula?`<strong class="formula">${formula(r.formula)}</strong>`:''} ${status(r)}</div>
         <p class="lead">${esc(r.summary)}</p>
-        <div class="actions">${m?linkedModel(m):''}${bookmark()}${button('export-record',m?'Export':'Export text','download','','disabled')}</div>
+        <div class="actions">${structureActions}${bookmark()}${button('export-record',m?'Export':'Export text','download','','disabled')}</div>
+        ${lookup?`<p class="compound-help">Edit structure opens Molecule Studio using PubChem CID ${lookup.cid}. Your notes and files stay here.</p>`:''}
         ${related.length?`<nav class="reading-links" aria-label="Related knowledge">
           ${related.map(item=>`<a class="text-link" href="${esc(item.url)}">${icon('book-open',17)} ${item.article?'Study guide':'Worked case'} · ${esc(item.title)}</a>`).join('')}
         </nav>`:''}
@@ -181,7 +186,7 @@ export function molecule(r,m) {
       ${sourceList(r)}
     </div></div>` : `<article class="catalogue-entry">${heading}
       <section class="no-structure" aria-label="Structure options">
-        <p>${r.generated?'To measure a molecule, choose a model or open a file with 3D coordinates.':'No structure file is linked to this record. You can open your own file in Workbench.'}</p>
+        <p>${r.generated?'To measure a molecule, choose a model or open a file with 3D coordinates.':lookup?.version?'Open the matching 3D model in Workbench or use a local file.':lookup?'Open from PubChem loads CID '+lookup.cid+' into Workbench. If only a 2D drawing is available, you can annotate it without measuring distances.':'No structure file is linked to this record. You can open your own file in Workbench.'}</p>
         <nav class="record-actions" aria-label="Find a structure">
           <a class="text-link" href="/molecules?availability=model">${icon('box',17)} Browse 3D models</a>
           <a class="text-link" href="/workbench?open=file">${icon('file-up',17)} Open a MOL or SDF file</a>

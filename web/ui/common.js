@@ -39,8 +39,9 @@ export async function fetchData(url,signal) {
 
 export function modal(title, body) {
   const el=document.createElement('dialog');
-  el.setAttribute('aria-labelledby','dialog-heading');
-  el.innerHTML=`<div class="dialog-head"><h2 id="dialog-heading">${esc(title)}</h2>${tool('close','Close dialog','x')}</div><div class="dialog-body">${body}</div>`;
+  const heading=document.querySelector('dialog[open]')?'dialog-heading-'+crypto.randomUUID():'dialog-heading';
+  el.setAttribute('aria-labelledby',heading);
+  el.innerHTML=`<div class="dialog-head"><h2 id="${heading}">${esc(title)}</h2>${tool('close','Close dialog','x')}</div><div class="dialog-body">${body}</div>`;
   document.body.append(el);
   $('[data-action="close"]',el).onclick=()=>el.close();
   el.addEventListener('close',()=>el.remove(),{once:true});

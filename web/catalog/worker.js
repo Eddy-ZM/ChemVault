@@ -1,4 +1,5 @@
 import { search } from './search.js';
+import { compoundNames } from './names.js';
 
 let data;
 self.onmessage = async ({ data: { scope, filters, page, size, sequence } }) => {
@@ -9,8 +10,12 @@ self.onmessage = async ({ data: { scope, filters, page, size, sequence } }) => {
       if (!res.ok) throw new Error('Index missing');
       return res.json();
     });
-    const rows=await data;
-    let matches=search(rows,{...filters,scope,explain:true});
+    const includeNames=filters.q && !filters.availability && !filters.topic && (!filters.type || filters.type==='compound');
+    const [rows,names]=await Promise.all([data,includeNames?compoundNames().catch(()=>[]):[]]);
+    const extra=scope==='knowledge'?[]:names.filter(r=>r.publicOnly);
+    let matches=search(extra.length?rows.concat(extra):rows,{...filters,scope,explain:true});
+    const related=scope==='knowledge' && names.length?
+      search(names,{q:filters.q,explain:true,exact:true}).slice(0,3):[];
     if (filters.availability==='model') matches=matches.filter(r=>r.hasStructure);
     if (filters.availability==='family') matches=matches.filter(r=>r.generated);
     if (filters.availability==='record') matches=matches.filter(r=>!r.generated);
@@ -18,7 +23,7 @@ self.onmessage = async ({ data: { scope, filters, page, size, sequence } }) => {
     const current=Math.max(1,Math.min(page,Math.ceil(count/size)));
     const start=(current-1)*size;
     const result=matches.slice(start,start+size);
-    self.postMessage({sequence,result,count,current});
+    self.postMessage({sequence,result,count,current,related});
   } catch {
     data=null;
     self.postMessage({sequence,error:'Could not open the search index. Check your connection and retry.'});

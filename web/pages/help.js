@@ -5,7 +5,11 @@ export function help() {
   return page({path:'/help',kind:'help',title:'Using ChemVault',description:'How to read a guide, work with a structure, save and back up a local workspace.',
     content:`<article><h1>Using ChemVault</h1>
       <p class="lead">Start in Molecular Workbench without an account. <a href="/pages/molecular-modeling">Compare the three molecular tools</a> for structure input, storage and file exchange.</p>
-      <p>Choose Search in the header or press Ctrl + / (⌘ + / on Mac) outside a text field. Press Escape to close a dialog.</p>
+      <p>Choose Search in the header or press Ctrl + K (⌘ + K on Mac) outside a text field. Press Escape to close a dialog.</p>
+      <section id="find"><h2>Find and edit a compound</h2>
+        <p>Type an English or Chinese name, such as <a href="/search?q=ibuprofen">ibuprofen</a> or 布洛芬, or a PubChem CID. Check the name and CID, especially for isomers. Select <strong>Edit structure</strong> to open Molecule Studio in a new tab. Choose <strong>Edit SMILES</strong>, make your changes and choose <strong>Load SMILES</strong>. This edits a separate structure and leaves your notebook unchanged.</p>
+        <p>For measurements and notes, choose <strong>Open in Workbench</strong> or <strong>Open from PubChem</strong>. In Workbench, <a href="/workbench?find=">Find molecule</a> lets you switch structures. If the name is missing, choose <strong>Search PubChem</strong> and try an English name or CID. Public lookups require a connection. Some compounds only have 2D drawings.</p>
+      </section>
       <p><a href="#measure">Measure a model</a> · <a href="#files">Open a file</a> · <a href="#backup">Back up or restore</a></p>
       <section id="measure"><h2>Explore a structure</h2>
         <p>In a 3D view, select two atoms for distance (Å) or three for an angle (°). Select the vertex second. Select an atom again to remove it. <a data-cv-link href="https://docs.chemvault.science/manual/knowledge-records/#测量键长和键角" lang="zh-CN">中文测量教程</a></p>

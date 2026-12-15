@@ -1,0 +1,50 @@
+.compound-result{display:flex;flex-direction:column}
+.compound-result .result-card{height:auto;flex:1}
+.compound-result .result-card:hover,.compound-result .result-card:focus-visible{background:var(--tint)}
+.compound-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px 16px;min-width:0}
+.compound-actions .btn,.compound-actions .text-link{font-size:.86rem;gap:6px;max-width:100%;min-height:44px}
+.compound-actions .btn{padding:8px 12px;color:var(--primary);border-color:var(--line)}
+.compound-result .compound-actions{margin-inline:16px;padding-block:10px;border-top:1px solid var(--line)}
+.compound-help,#compound-help p,.dialog-body .compound-help:not(:empty){color:var(--muted);font-size:.84rem;line-height:1.55;margin:10px 0 0}
+#compound-help:not(:empty){margin:-8px 0 16px}
+#related-compounds h2{margin-top:16px;font-size:1rem}
+#related-compounds .compound-choices{max-width:860px}
+#external .public-query{padding:0;margin:12px 0 0;max-width:none;background:transparent;border:none}
+#external .public-query summary{font-size:.9rem;color:var(--primary);width:fit-content}
+#external .public-query[open]{border-bottom:1px solid var(--line);padding-bottom:12px}
+#external .public-query .lookup-state:empty{display:none}
+#external .public-query ul{list-style:none;padding:0}
+#external .public-query li{border-top:1px solid var(--line);padding:12px 0}
+#external .compound-actions{margin-top:8px}
+.compound-choices{list-style:none;padding:0;min-width:0}
+.compound-choices li{display:flex;gap:6px 16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line);margin:0}
+.compound-choices li>div:first-child{min-width:0;flex:1 1 10rem}
+.compound-choices strong{font-size:.96rem}
+.compound-choices li>div:first-child span{display:block;font-size:.83rem;color:var(--muted)}
+.name-suggestions{margin:12px 0 18px;border-bottom:1px solid var(--line);padding-bottom:12px;max-width:665px}
+.name-suggestions p.small{margin:0;font-size:.8rem}
+.name-suggestions .compound-actions{gap:6px 12px}
+.name-suggestions .compound-actions .btn{padding:7px 10px}
+.name-suggestions .compound-actions a{font-size:.82rem}
+dialog.finder{width:min(710px,95vw)}
+.finder .search-box{max-width:none}
+.finder .dialog-body form .btn{margin:0}
+.finder .dialog-body p.finder-hint{margin:8px 0 14px}
+.finder .dialog-body .finder-status{font-weight:600;margin-bottom:10px;font-size:.91rem}
+.finder .finder-status:empty{display:none}
+.finder .finder-more{display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:13px 0 5px}
+.finder-more span{flex:1 1 13rem}
+.finder-results[aria-busy=true]{opacity:.75}
+@media(max-width:740px){
+  .compound-result .compound-actions{margin-inline:12px}
+  .compound-actions{gap:4px 12px}
+  .compound-actions .btn,.compound-actions .text-link{font-size:.83rem}
+  .compound-actions .btn{padding:6px 8px}
+  .compound-actions .edit-structure .ico:first-child{display:none}
+}
+@media(max-width:375px){
+  .compound-actions .btn .ico{display:none}
+  .compound-actions .btn,.compound-actions .text-link{font-size:.8rem}
+  .compound-actions .text-link{gap:4px}
+  .compound-actions{column-gap:8px}
+}
