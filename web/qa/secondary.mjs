@@ -19,7 +19,7 @@ const github = 'https://github.com/Eddy-ZM';
 const services = {
   'file-library':[files], mail:[mail,docs], 'molecular-modeling':[products.model.origin+molecularTools.studio.path,
     products.download.origin+molecularTools.windows.path],
-  dashboard:[files, 'https://model.chemvault.science/', mail,docs],
+  dashboard:[files, 'https://model.chemvault.science/', mail,docs], pricing:[files,docs,mail],
   projects:['https://lab.chemvault.science',docs], docs:[docs], contact:[contact,docs,github], developer:[github],
   research:['glossary','extract','knowledge-records','workflows','data-lifecycle','molecule-studio']
     .map(section => docs+'manual/'+section+'/'),
@@ -126,7 +126,7 @@ async function check(page, cdp, path, width) {
   verify(indexed ? !state.noindex && state.canonical==='https://chemvault.science'+path : state.noindex, 'SEO policy');
   const source = await response.text();
   for (const href of [docs,...(services[slug]||[])]) {
-    verify(source.includes('href="'+href+'"') || (slug==='dashboard' && state.original.includes(href)),
+    verify(source.includes('href="'+href+'"') || (['dashboard','pricing'].includes(slug) && state.original.includes(href)),
       'Missing canonical link '+href);
   }
   if (!legal.includes(path)) {

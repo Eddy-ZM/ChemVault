@@ -54,7 +54,7 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .stage-actions{justify-content:center;flex-wrap:wrap}
 .stage-actions>[data-action=objects]{margin-right:auto}
 .stage-actions>[data-action=inspect]{margin-left:auto}
-.stage-actions .style-choice{max-width:175px}
+.stage-actions .style-choice{max-width:min(12rem,100%)}
 #display-style{border-color:var(--field);font-size:.84rem;padding:8px}
 .stage .viewer{position:relative;flex:1;min-height:180px}
 .view-actions{justify-content:center;gap:3px;flex-wrap:wrap}
@@ -122,7 +122,6 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 }
 @container content (max-width:39em){
   .toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .stage-actions .style-choice{max-width:12rem}
   .stage-actions .style-choice select{max-width:100%}
 }
 @container content (max-width:17em){

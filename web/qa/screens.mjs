@@ -24,7 +24,7 @@ const pages=[
   ['missing','/unknown-path-for-qa','h1'],
   ['help','/help','article h1'],
 ];
-const profiles=[[1440,960,100],[390,844,100],[768,1024,100],[320,760,100],[768,1024,200],[320,760,200]];
+const profiles=[[1440,960,100],[390,844,100],[768,1024,100],[320,760,100],[1440,960,200],[768,1024,200],[320,760,200]];
 const check = process.env.CV_AXE!=='0';
 const errors=[];
 try {
@@ -45,10 +45,11 @@ try {
       },scale);
       await page.waitForTimeout(160);
       const geometry=await page.evaluate(()=>{
-        const clipped=[...document.querySelectorAll('a,button,h1,h2,h3,p,summary,textarea,label,td,th,li')].filter(el=>{
+        const clipped=[...document.querySelectorAll('a,button,h1,h2,h3,p,summary,textarea,label,td,th,li,#display-style')].filter(el=>{
           const r=el.getBoundingClientRect(), s=getComputedStyle(el);
           return r.width>0 && !el.classList.contains('skip') && !el.classList.contains('sr-only') && s.visibility!=='hidden' &&
-            (r.left< -2 || r.right>innerWidth+2 || (el.scrollWidth>el.clientWidth+3 && el.clientWidth && s.overflowX==='hidden'));
+            (r.left< -2 || r.right>innerWidth+2 || (el.scrollWidth>el.clientWidth+3 && el.clientWidth &&
+              (s.overflowX==='hidden' || el.id==='display-style')));
         }).map(el=>[el.tagName,el.textContent.trim().slice(0,35)]);
         return {overflow:document.documentElement.scrollWidth-innerWidth,clipped};
       });
