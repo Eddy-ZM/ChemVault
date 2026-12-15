@@ -148,8 +148,13 @@ async function checkFiles() {
   await click('Choose file');
   // Delay one reader startup so cancellation is reproducible. The next attempt
   // must be able to use the reader again and the original edits must survive.
-  const requested = page.waitForResponse(/\/v1\/chem\/worker\.js\?v=\d+\.\d+\.\d+$/);
-  await page.route(/\/v1\/chem\/worker\.js\?v=\d+\.\d+\.\d+$/, async route => {
+  // Pages builds pin workers to their commit. Local builds without a
+  // commit variable use the shared release version.
+  const reader = /\/v1\/chem\/worker\.js\?v=(?:[a-f0-9]{12}|\d+\.\d+\.\d+)$/;
+  const requested = page.waitForResponse(reader);
+  await page.route(reader, async route => {
+    const commit=process.env.CF_PAGES_COMMIT_SHA?.match(/^[a-f0-9]{12}/i)?.[0];
+    if (commit) assert.equal(new URL(route.request().url()).searchParams.get('v'),commit);
     const response = await route.fetch();
     assert.equal(response.status(), 200);
     const body = 'await new Promise(r => setTimeout(r, 5000));\n' + await response.text();
