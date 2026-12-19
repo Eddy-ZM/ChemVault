@@ -282,6 +282,12 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   },signal);
   async function begin() {
     const name=safeLabel(initial.name);
+    if (initial.method && !original) {
+      label.value=name;
+      text.value=initial.smiles||'';
+      await changeMode(initial.method);
+      return;
+    }
     text.value=initial.smiles||asSmiles(name);
     if (text.value && !asSmiles(name)) label.value=name;
     else if (!text.value) chem.value=name;

@@ -30,13 +30,15 @@ export function startBrowse(root,kind) {
   function summarize() {
     if (countLocal===null) return;
     const parts=[];
-    if (countLocal || !(countPublic || draft)) {
+    const pending=generation && !generation.signal.aborted && !draft;
+    if (countLocal || !(countPublic || draft || pending)) {
       parts.push(fmt.format(countLocal)+(countLocal===1?' record':' records')+(displayedQuery?' in ChemVault':''));
     }
     if (countPublic) parts.push(countPublic+(countPublic===1?' PubChem result':' PubChem results'));
     if (draft) parts.push('1 local draft');
+    if (!parts.length && pending) parts.push('Looking for a structure');
     updateStatus(heading,parts.join(' · ')+(displayedQuery?' for “'+displayedQuery+'”':''));
-    list.hidden=countLocal===0 && !!(countPublic || draft);
+    list.hidden=countLocal===0 && !!(countPublic || draft || pending);
   }
   function discardSupplement() {
     active?.abort();
@@ -53,6 +55,7 @@ export function startBrowse(root,kind) {
     generation=new AbortController();
     const {signal}=generation;
     generated.innerHTML='<p class="small draft-check" role="status">Checking this name on your device…</p>';
+    summarize();
     try {
       const candidate=await fromQuery(q,signal,'2d');
       const {previewImage,isomerChoices}=await import('../create/preview.js');
@@ -67,13 +70,24 @@ export function startBrowse(root,kind) {
           ${isomerChoices(draft)}
         </div></article>`;
       summarize();
-    } catch {
-      if (!signal.aborted) generated.replaceChildren();
+    } catch (error) {
+      if (signal.aborted) return;
+      generation=null;
+      generated.replaceChildren();
+      if (!countLocal && !countPublic) {
+        const hint=$('.create-empty p',list);
+        if (hint) hint.textContent=errorMessage(error);
+      }
+      summarize();
     }
   }
-  function startCustom() {
+  function startCustom(method) {
     const q=queryText(input.value);
     const smiles=asSmiles(q);
+    if (method==='draw'||method==='smiles') {
+      launchCreator({name:smiles?'':q,smiles:method==='smiles'?smiles:'',method});
+      return;
+    }
     launchCreator({name:smiles?'':q,smiles});
   }
   function externalOption() {
@@ -130,7 +144,7 @@ export function startBrowse(root,kind) {
       ${icon(canCreate?'atom':'search-x',30)}<h2>${related.length?'No matching reading material':'No matching records in ChemVault'}</h2>
       <p>${canCreate?'Create a molecule from a chemical name, SMILES or drawing. You can give it your own name.':'Try the same query across all public records.'}</p>
       <div class="actions">
-        ${canCreate?button('new-from-query','Create molecule','plus','primary'):''}
+        ${canCreate?button('custom-smiles','Enter SMILES','pencil-line','primary')+button('custom-draw','Draw structure','hexagon'):''}
         ${limited&&displayedQuery?button('broaden','Search all records','search',canCreate?'':'primary'):''}
         <a class="btn" href="/${kind}">Clear search and filters</a>
       </div></div>`;
@@ -218,8 +232,9 @@ export function startBrowse(root,kind) {
     run(true);
   };
   onAction(root,{
-    'create-molecule':startCustom,
-    'new-from-query':startCustom,
+    'create-molecule':()=>startCustom(),
+    'custom-smiles':()=>startCustom('smiles'),
+    'custom-draw':()=>startCustom('draw'),
     'open-draft':()=>{if(draft)launchCreator({...draft,generate:true});},
     'edit-draft':()=>{if(draft)launchCreator(draft);},
     isomer:btn=>{

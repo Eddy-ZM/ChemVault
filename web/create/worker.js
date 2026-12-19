@@ -12,7 +12,9 @@ async function create({smiles,name,dimension}) {
   if (dimension==='2d') {
     try {
       const drawing=Molecule.fromMolfile(structure.mol);
-      image=drawing.toSVG(420,260,'preview',{suppressChiralText:true});
+      image=drawing.toSVG(420,260,'preview',{
+        suppressChiralText:true,suppressESR:true,autoCrop:true,autoCropMargin:12
+      });
     } catch { /* The validated structure still has its own planar layout. */ }
   }
   return {structure,smiles:result.smiles,formula:result.formula,warning:result.warning,image};

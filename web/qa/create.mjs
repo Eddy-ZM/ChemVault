@@ -144,8 +144,12 @@ async function run(engine,width) {
     await $('#chemical-name').fill('C2H6O');
     await submit();
     await $('.builder-status[data-tone=error]').waitFor();
-    await action('by-draw').click();
+    await p.context().close();
+    p=await page();
+    await p.goto('/search?q=Project-Q-143');
+    await action('custom-draw').click();
     await $('.sketch canvas').first().waitFor();
+    assert.equal(await $('#molecule-label').inputValue(),'Project-Q-143');
     await $('.sketch').scrollIntoViewIfNeeded();
     const rect=await $('.sketch').boundingBox();
     const x=rect.x+rect.width*.42,y=rect.y+rect.height*.38;

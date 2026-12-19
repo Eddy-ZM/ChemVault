@@ -61,11 +61,11 @@ export async function fromQuery(term,signal,dimension='auto',label='') {
 // A same-tab click carries an expiring draft, never the structure in a URL.
 // If storage is blocked the destination still offers all three input methods.
 const handoff='chemvault:pending-creation';
-export function launchCreator({name='',smiles='',generate=false}={}) {
+export function launchCreator({name='',smiles='',generate=false,method}={}) {
   let target='/workbench?create=1';
   try {
     const id=crypto.randomUUID();
-    sessionStorage.setItem(handoff,JSON.stringify({id,at:Date.now(),name:safeLabel(name),smiles,generate}));
+    sessionStorage.setItem(handoff,JSON.stringify({id,at:Date.now(),name:safeLabel(name),smiles,generate,method}));
     target+='#draft='+id;
   } catch { /* Open a blank form without persisting data. */ }
   location.assign(target);
@@ -81,7 +81,8 @@ export function takeCreation() {
     const data=JSON.parse(raw);
     const age=Date.now()-data?.at;
     if (data?.id===hash.get('draft') && age>=0 && age<60000 && typeof data.smiles==='string' &&
-        data.smiles.length<=4096) return {name:safeLabel(data.name),smiles:data.smiles,generate:data.generate===true};
+        data.smiles.length<=4096) return {name:safeLabel(data.name),smiles:data.smiles,generate:data.generate===true,
+          method:['smiles','draw'].includes(data.method)?data.method:undefined};
   } catch { /* No current draft. */ }
   return {};
 }
