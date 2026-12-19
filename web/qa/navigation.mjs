@@ -286,7 +286,7 @@ async function run(name) {
     }
     await lookup('name/caffeine',500,/could not complete/);
     await delay(850); // The public lookup enforces 800 ms between requests.
-    await lookup('name/caffeine',200,/PubChem records/);
+    await lookup('name/caffeine',200,/1 PubChem record\b/);
     const result=$('#external li a.source-link');
     assert.equal(await result.getAttribute('href'),pubchem+'/compound/2519');
     assert.match(await result.getAttribute('rel'),/noreferrer/);

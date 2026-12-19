@@ -1,4 +1,5 @@
 import { check, checkWorkspace, limits, VaultError } from './schema.js';
+import { displayMethod } from '../chem/generated-record.js';
 
 export const DATABASE = 'chemvault-local';
 const version = 3;
@@ -6,7 +7,7 @@ export const stores = ['workspaces', 'favorites', 'legacy'];
 
 function summary(row) {
   const { id, title, updatedAt, deletedAt, revision, source, structure } = row;
-  return { id, title, updatedAt, deletedAt, revision, method: source.method,
+  return { id, title, updatedAt, deletedAt, revision, method: displayMethod(row),
     recordKey: source.recordKey, atomCount: structure.atoms.length };
 }
 

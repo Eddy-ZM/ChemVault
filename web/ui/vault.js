@@ -48,7 +48,7 @@ function rename(row) {
 export async function startVault(root) {
   const body=$('#vault-content'), state=$('#vault-status');
   const backup=$('[data-action="backup"]',root);
-  let tab='Workspaces', groups={}, limit=35, migrationError=false;
+  let tab='Workspaces', groups={}, limit=35, migrationError=false, query='';
   async function refresh() {
     const [all,favorites,legacy]=await Promise.all([listWorkspaceSummaries(),listFavorites(),listLegacy()]);
     groups={Workspaces:all.filter(w=>!w.deletedAt),Favorites:favorites,Trash:all.filter(w=>w.deletedAt)};
@@ -72,9 +72,26 @@ export async function startVault(root) {
       'Earlier records':'Recovered from the previous site. The backup preserves the originals, including records that cannot be displayed.'};
     const item=tab==='Favorites'?favoriteItem:tab==='Earlier records'?
       row=>`<li><details><summary>${esc(row.title)}</summary><p>${esc(row.body)}</p></details></li>`:workItem;
+    const filter=tab==='Workspaces' && rows.length;
+    const renderItems=()=>{
+      const phrase=filter?query.trim().normalize('NFKC').toLowerCase():'';
+      const visible=phrase?rows.filter(row=>row.title.normalize('NFKC').toLowerCase().includes(phrase)):rows;
+      const target=$('.vault-matches',body);
+      // Pass the original index to rename, export and trash, even after filtering.
+      target.innerHTML=visible.length?`<ul class="vault-list panel">${visible.slice(0,limit).map((row,i)=>item(row,phrase?rows.indexOf(row):i)).join('')}</ul>
+        ${visible.length>limit?button('more','Show more','plus'):''}`:
+        '<p role="status">No saved workspace has this name. Try a different name.</p>';
+    };
     body.innerHTML=`<div class="tabs" role="group" aria-label="My Vault sections">${tabs}</div>
-      ${rows.length?`<h2 class="list-intro">${intro[tab]}</h2><ul class="vault-list panel">${rows.slice(0,limit).map(item).join('')}</ul>
-        ${rows.length>limit?button('more','Show more','plus'):''}`:emptyStates[tab]()}`;
+      ${rows.length?`<div class="vault-tools"><h2 class="list-intro">${intro[tab]}</h2>
+        ${filter?`<input type="search" aria-label="Find a saved workspace by name" placeholder="Find by workspace name" autocomplete="off" maxlength="200" value="${esc(query)}">`:''}</div>
+        <div class="vault-matches"></div>`:emptyStates[tab]()}`;
+    if (rows.length) renderItems();
+    if (filter) $('.vault-tools input',body).oninput=event=>{
+      query=event.target.value;
+      limit=35;
+      renderItems();
+    };
   }
   const rowFor=el=>groups[tab][Number(el.closest('li').dataset.index)];
   async function current(row) {
@@ -114,7 +131,7 @@ export async function startVault(root) {
   }
   const reFocus=()=>$('[data-action="tab"][aria-pressed="true"]',body)?.focus({preventScroll:true});
   onAction(root,{
-    tab(el){ tab=el.dataset.name;limit=35;render();reFocus(); },
+    tab(el){ tab=el.dataset.name;limit=35;query='';render();reFocus(); },
     more(){ limit+=35;render();reFocus(); },
     async rename(el) {
       const row=rowFor(el);
@@ -135,6 +152,7 @@ export async function startVault(root) {
       if (state.dataset.tone==='success') updateStatus(state,'');
       openFile({backupOnly:true,onRestore:data=>{
         tab='Workspaces';
+        query='';
         const count=(rows,noun)=>rows.length+' '+noun+(rows.length===1?'':'s');
         refresh().then(()=>{
           updateStatus(state,`Imported ${count(data.workspaces,'workspace')}, ${count(data.favorites,'new favorite')} and ${count(data.legacy,'earlier data set')}. Existing items were kept.`,'success');

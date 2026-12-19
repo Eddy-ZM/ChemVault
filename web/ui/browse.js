@@ -6,20 +6,75 @@ import { lookupCompound } from '../catalog/pubchem.js';
 import { queryText } from '../catalog/search.js';
 import { suggestCompounds } from './name-suggestions.js';
 import { compoundActions, compoundHelp, compoundChoices } from './compound.js';
+import { launchCreator, fromQuery, safeLabel, asSmiles } from '../create/client.js';
 
 export function startBrowse(root,kind) {
   const scope=kind==='search'?'all':kind;
   const form=$('#catalog-form'), input=$('input[name=q]',form), filters=$$('.filters select',root);
   const heading=$('#result-count'), list=$('#match-list'), pager=$('.pager',root), external=$('#external');
   const reveal=()=>$('.catalog-pending',root)?.remove();
+  const generated=$('#generated-result',root);
   let worker, sequence=0, timer, active, displayedQuery='';
+  let countLocal=null, countPublic=0, generation, draft;
   const clearSuggestions=suggestCompounds(form,
     q=>q!==displayedQuery && !filters.some(f=>f.value), $('.browse-controls',root));
   function stop() {
     active?.abort();
+    generation?.abort();
     worker?.terminate();
     worker=null;
     clearTimeout(timer);
+  }
+  // Local pagination, public lookup and generated structures have different
+  // scopes. They can finish in any order, including after a query change.
+  function summarize() {
+    if (countLocal===null) return;
+    const parts=[];
+    if (countLocal || !(countPublic || draft)) {
+      parts.push(fmt.format(countLocal)+(countLocal===1?' record':' records')+(displayedQuery?' in ChemVault':''));
+    }
+    if (countPublic) parts.push(countPublic+(countPublic===1?' PubChem result':' PubChem results'));
+    if (draft) parts.push('1 local draft');
+    updateStatus(heading,parts.join(' · ')+(displayedQuery?' for “'+displayedQuery+'”':''));
+    list.hidden=countLocal===0 && !!(countPublic || draft);
+  }
+  function discardSupplement() {
+    active?.abort();
+    generation?.abort();
+    countPublic=0;
+    draft=null;
+    generated.replaceChildren();
+    summarize();
+  }
+  async function suggestDraft() {
+    const q=queryText(displayedQuery);
+    if (!safeLabel(q) || input.value.trim()!==displayedQuery || scope==='knowledge' ||
+        filters.some(f=>f.value) || generation || !/[a-z\p{Script=Han}]/iu.test(q)) return;
+    generation=new AbortController();
+    const {signal}=generation;
+    generated.innerHTML='<p class="small draft-check" role="status">Checking this name on your device…</p>';
+    try {
+      const candidate=await fromQuery(q,signal,'2d');
+      const {previewImage,isomerChoices}=await import('../create/preview.js');
+      signal.throwIfAborted();
+      draft=candidate;
+      generated.innerHTML=`<article class="panel draft-result">
+        ${previewImage(draft,'Generated structure for '+draft.name)}
+        <div><p class="small">Generated on this device · ${draft.cid?'From PubChem CID '+draft.cid:draft.origin==='smiles'?'From SMILES':'From a chemical name'}</p>
+          <h3>${esc(draft.name)} <span>${formula(draft.formula)}</span></h3>
+          <p class="small">${draft.isomers?.length?'This draft keeps the stereochemistry unspecified.':'Review the structure and stereochemistry before saving to My Vault.'}</p>
+          <div class="actions">${button('open-draft','Open in Workbench','box','primary')}${button('edit-draft','Edit structure','pencil-line')}</div>
+          ${isomerChoices(draft)}
+        </div></article>`;
+      summarize();
+    } catch {
+      if (!signal.aborted) generated.replaceChildren();
+    }
+  }
+  function startCustom() {
+    const q=queryText(input.value);
+    const smiles=asSmiles(q);
+    launchCreator({name:smiles?'':q,smiles});
   }
   function externalOption() {
     const q=displayedQuery;
@@ -37,15 +92,19 @@ export function startBrowse(root,kind) {
     updateStatus(status,'Contacting PubChem…');
     btn.disabled=true;cancel.hidden=false;
     results.innerHTML='';
+    countPublic=0;
+    summarize();
     try {
       const rows=await lookupCompound(displayedQuery,signal);
       signal.throwIfAborted();
-      updateStatus(status,rows.length?'PubChem records · up to 10 results':'No matching name or CID found in PubChem.');
+      countPublic=rows.length;
+      updateStatus(status,rows.length?rows.length+(rows.length===1?' PubChem record':' PubChem records')+(rows.length===10?' shown (limit 10)':''):'No matching name or CID found in PubChem.');
       results.innerHTML=rows.map(row=>`<li><a class="source-link" href="https://pubchem.ncbi.nlm.nih.gov/compound/${row.cid}" target="_blank" rel="noopener noreferrer">${esc(row.title)} · CID ${row.cid} ${icon('arrow-up-right',16)}</a>
         <span>${formula(row.formula)} · ${esc(row.key)}</span>
         ${compoundActions({type:'compound',title:row.title,publicCid:row.cid})}</li>`).join('');
+      summarize();
     } catch(error) {
-      updateStatus(status,signal.aborted?'Lookup cancelled.':errorMessage(error),signal.aborted?'':'error');
+      if (active?.signal===signal && status.isConnected) updateStatus(status,signal.aborted?'Lookup cancelled.':errorMessage(error),signal.aborted?'':'error');
     } finally {btn.disabled=false;cancel.hidden=true;}
   }
   function link(page,label,arrow) {
@@ -57,7 +116,8 @@ export function startBrowse(root,kind) {
     reveal();
     list.removeAttribute('aria-busy');
     const totalPages=Math.ceil(count/size);
-    updateStatus(heading,fmt.format(count)+(count===1?' record':' records')+(displayedQuery?' for “'+displayedQuery+'”':''));
+    countLocal=count;
+    summarize();
     const limited=scope!=='all'||filters.some(f=>f.value);
     const supplement=$('#related-compounds',root);
     supplement.innerHTML=related.length?`<section aria-label="Matching molecules"><h2>Matching molecules</h2>${compoundChoices(related)}${compoundHelp}</section>`:'';
@@ -65,19 +125,24 @@ export function startBrowse(root,kind) {
     const lookup=$('details',external);
     if (lookup && current===1 && !result.some(r=>r.cid||r.publicCid) &&
         !filters.some(f=>f.value) && !/[\\/]/.test(displayedQuery)) lookup.open=true;
-    list.innerHTML=count?rowsMarkup(result,scope):`<div class="panel empty">
-      ${icon('search-x',30)}<h2>${related.length?'No matching reading material':'No matching records'}</h2>
-      <p>${limited?'Try the same query across all public records.':'Try an English name or CID in PubChem above, or search the catalogue with another name or formula.'}</p>
+    const canCreate=scope!=='knowledge';
+    list.innerHTML=count?rowsMarkup(result,scope):`<div class="panel empty${canCreate?' create-empty':''}">
+      ${icon(canCreate?'atom':'search-x',30)}<h2>${related.length?'No matching reading material':'No matching records in ChemVault'}</h2>
+      <p>${canCreate?'Create a molecule from a chemical name, SMILES or drawing. You can give it your own name.':'Try the same query across all public records.'}</p>
       <div class="actions">
-        ${limited&&displayedQuery?button('broaden','Search all records','search','primary'):''}
+        ${canCreate?button('new-from-query','Create molecule','plus','primary'):''}
+        ${limited&&displayedQuery?button('broaden','Search all records','search',canCreate?'':'primary'):''}
         <a class="btn" href="/${kind}">Clear search and filters</a>
       </div></div>`;
+    if (!count || (current===1 && !result.some(r=>r.cid||r.publicCid) && !related.length)) void suggestDraft();
     pager.innerHTML=totalPages>1?`${current>1?link(current-1,'Previous','left'):''}<span>Page ${current} of ${totalPages}</span>${current<totalPages?link(current+1,'Next','right'):''}`:'';
     if (focus) heading.focus();
   }
   function fail(message) {
     reveal();
     stop();
+    countLocal=null;
+    list.hidden=false;
     list.removeAttribute('aria-busy');
     updateStatus(heading,message,'error');
     list.innerHTML=button('retry-search','Retry search','refresh-cw');
@@ -98,7 +163,10 @@ export function startBrowse(root,kind) {
       }
       values[key]=field.value;
     }
-    active?.abort();
+    countLocal=null;
+    list.hidden=false;
+    discardSupplement();
+    generation=null;
     $('#related-compounds',root).replaceChildren();
     $('#compound-help',root).replaceChildren();
     externalOption();
@@ -133,9 +201,13 @@ export function startBrowse(root,kind) {
   form.onsubmit=e=>{e.preventDefault();submit();};
   // A changed field must never send the previous search to the public API.
   input.oninput=()=>{
-    active?.abort();
+    discardSupplement();
+    generation=null;
     if (input.value.trim()!==displayedQuery) external.replaceChildren();
-    else externalOption();
+    else {
+      externalOption();
+      if (countLocal===0) void suggestDraft();
+    }
   };
   filters.forEach(field=>{field.disabled=false; field.onchange=submit;});
   pager.onclick=event=>{
@@ -146,6 +218,14 @@ export function startBrowse(root,kind) {
     run(true);
   };
   onAction(root,{
+    'create-molecule':startCustom,
+    'new-from-query':startCustom,
+    'open-draft':()=>{if(draft)launchCreator({...draft,generate:true});},
+    'edit-draft':()=>{if(draft)launchCreator(draft);},
+    isomer:btn=>{
+      const chosen=draft?.isomers?.[Number(btn.dataset.index)];
+      if (chosen) launchCreator({...chosen,generate:true});
+    },
     'retry-search':submit,
     broaden:()=>{
       if (kind!=='search') {

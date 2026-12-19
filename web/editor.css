@@ -1,3 +1,4 @@
+@import './styles/creator.css';
 body[data-page=workbench]{background:var(--bg)}
 body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .workbench{display:flex;flex-direction:column;padding:12px 0 16px;gap:12px;--left:clamp(200px,17vw,276px);--right:clamp(292px,23vw,368px)}

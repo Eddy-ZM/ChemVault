@@ -1,11 +1,14 @@
 import { atomDetail, esc, icon, button, tool, linkToSource } from '../ui/html.js';
 import { studioEdit } from '../ui/compound.js';
 import { publicCID } from './pubchem.js';
+import { suppliedSmiles, displayMethod } from '../chem/generated-record.js';
 
 export function editorLayout(w) {
   const {structure:s,source}=w;
   const is3D=s.dimension===3;
   const cid=publicCID(w);
+  const custom=!cid && suppliedSmiles(s);
+  const method=displayMethod(w);
   return `<h1 class="sr-only">Molecular workbench</h1>
     <div class="work-head">
       <div class="work-name">
@@ -23,6 +26,8 @@ export function editorLayout(w) {
     </div>
     <div class="work-context small">
       ${button('find','Find molecule','search','','aria-haspopup="dialog"')}
+      ${button('new-molecule','Create molecule','plus','quiet','aria-haspopup="dialog"')}
+      ${button('edit-copy',cid?'Edit local copy':'Edit structure','pencil-line','quiet','aria-haspopup="dialog"')}
       ${cid?studioEdit(cid):''}
       ${source.kind==='library'?'<a class="context-link" href="'+esc(source.links[0].url)+'">'+icon('arrow-left',16)+' '+(source.entryKey?'Back to guide':'Molecule record')+'</a>':''}
       ${cid && source.kind==='import'?linkToSource({label:'PubChem CID '+cid,url:'https://pubchem.ncbi.nlm.nih.gov/compound/'+cid}):''}
@@ -39,7 +44,7 @@ export function editorLayout(w) {
         <div class="panel-title"><h2>Structure</h2>${tool('objects','Collapse atom list','panel-left-close')}</div>
         <div class="object-name">${icon('box',20)}<div><strong>${esc(source.kind==='library'?source.recordKey.slice(9):cid?'PubChem CID '+cid:s.title)}</strong>
           <small>${s.atoms.length} atoms · ${s.bonds.length} bonds</small></div></div>
-        <p class="small">${esc(source.method)}</p>
+        <p class="small">${esc(method)}</p>
         <div class="panel-title"><h3>Atoms</h3><span id="selection-size"></span></div>
         <div class="atom-list" aria-label="Select atoms in source order">${s.atoms.map(a=>`<button type="button" data-atom="${a.id}" aria-pressed="false" aria-label="Select ${esc(atomDetail(a))}"><i data-el="${esc(a.element)}"></i>${esc(atomDetail(a))}<span></span></button>`).join('')}</div>
       </aside>
@@ -79,7 +84,8 @@ export function editorLayout(w) {
           <small>Up to 5 MiB per attachment, 8 MiB total. Download only files you trust.</small>
         </div>
         <details class="editor-section"><summary>Source &amp; version</summary>
-          <p>${esc(source.method)}</p><p class="mono">${esc(source.version)}</p>
+          <p>${esc(method)}</p><p class="mono">${esc(source.version)}</p>
+          ${custom?'<p>SMILES</p><p class="mono">'+esc(custom)+'</p>':''}
           <p>Record ${s.recordIndex+1} · ${esc(w.attachments[0].name)}</p>
           ${source.links.map(l=>`<p>${linkToSource(l)}</p>`).join('')}
         </details>

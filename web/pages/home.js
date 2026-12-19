@@ -140,7 +140,7 @@ export function home(records,models) {
     content:`<section class="intro">
       <div class="welcome">
         <h1>Chemistry knowledge.<br>A molecular workbench.</h1>
-        <p class="lead">Look up a molecule, measure a bond in 3D and save notes with the structure in this browser. No sign-in needed.</p>
+        <p class="lead">Look up a molecule or <a href="/workbench?create=1">create your own</a>. Measure bonds in 3D and save notes in this browser. No sign-in needed.</p>
         <label class="search-scope" for="catalogue-query">Search public knowledge and molecules</label>
         ${searchBox('/search','Search public knowledge and molecules','',true)}
         <div class="try"><span>Try</span><a href="/search?q=cyclohexane">Cyclohexane</a><a href="/search?q=C8H8O">C<sub>8</sub>H<sub>8</sub>O</a><a href="/search?q=aromaticity">Aromaticity</a></div>

@@ -17,6 +17,7 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
     <p class="small finder-hint">Search in English or Chinese, e.g. ibuprofen, 咖啡因 or CID 2519.</p>
     <p class="finder-status" role="status"></p>
     <div class="finder-results"></div>
+    <div class="finder-create">${button('create','Create molecule','plus')}<span class="small">Use a name, SMILES or a drawing on this device.</span></div>
     <div class="finder-more" hidden>
       ${button('public','Search PubChem','search')}
       <span class="small">Only this name or CID is sent to PubChem. Try an English name for compounds outside this list.</span>
@@ -35,7 +36,7 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
   }
   function busy(value){
     results.setAttribute('aria-busy',String(value));
-    for (const btn of dialog.querySelectorAll('button[data-action="choose"],button[data-action="public"]')) btn.disabled=value;
+    for (const btn of dialog.querySelectorAll('button[data-action="choose"],button[data-action="public"],button[data-action="create"]')) btn.disabled=value;
   }
   const leave=()=>{
     cycle.abort();
@@ -65,7 +66,7 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
       show(rows.slice(0,8));
       if (q) updateStatus(status,rows.length?
         (rows.length>8?'First 8 of '+rows.length:rows.length)+(rows.length===1?' match':' matches')+(external?' in PubChem':''):
-        external?'No PubChem matches. Try another name or CID.':'No local match. Try PubChem or another name.');
+        external?'No PubChem matches. Create your own molecule below.':'No local match. Create a molecule or try PubChem.');
     } catch(error) {
       if (!signal.aborted) updateStatus(status,errorMessage(error),'error');
     } finally { if (!signal.aborted) busy(false); }
@@ -80,6 +81,11 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
   input.oncompositionend=()=>{clearTimeout(timer);timer=setTimeout(()=>find(),110);};
   $('form',dialog).onsubmit=e=>{e.preventDefault();find();};
   onAction(dialog,{
+    async create(){
+      const {createMolecule}=await import('../create/form.js');
+      if (!dialog.open) return;
+      createMolecule({open,initial:{name:input.value.trim()},canReplace,onDone:()=>dialog.close()});
+    },
     public:()=>find(true),
     async choose(btn) {
       const row=choices.find(r=>String(r.cid||r.publicCid)===btn.dataset.cid);

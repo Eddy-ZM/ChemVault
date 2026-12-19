@@ -217,7 +217,10 @@ try {
   if (!fs.lstatSync('dist').isDirectory()) throw new Error('Expected a local dist directory');
   inventory();
   for (const name of ['_headers','_redirects','v1/app.js','v1/site.css','v1/editor.css',
-    'v1/catalog/worker.js','v1/chem/worker.js','v1/vault/worker.js']) check(read(name).length>0,'missing runtime file',name);
+    'v1/catalog/worker.js','v1/chem/worker.js','v1/vault/worker.js','v1/names/worker.js',
+    'v1/create/worker.js','v1/create/resources.json','v1/nazuchem-LICENSE.txt']) check(read(name).length>0,'missing runtime file',name);
+  const grammar=[...files].filter(n=>/^v1\/assets\/names-[a-f0-9]{16}\.bin$/.test(n));
+  check(grammar.length===1 && read('v1/names/worker.js').includes('/'+grammar[0]),'missing name grammar','v1/names/worker.js');
   const {version}=json('cv/version.json');
   const modules=[...files].filter(n=>n.startsWith('v1/assets/')&&n.endsWith('.js'));
   check(modules.length>0,'missing split modules','v1/assets');

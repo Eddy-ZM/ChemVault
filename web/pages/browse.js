@@ -41,7 +41,8 @@ export function browse(kind,index) {
     search:'Search public knowledge and molecules. Private work stays in My Vault.',
   }[kind];
   const path='/'+kind;
-  const content=`<header class="collection-heading"><div><h1>${title}</h1><p class="lead">${description}</p></div></header>
+  const content=`<header class="collection-heading"><div><h1>${title}</h1><p class="lead">${description}</p></div>
+    ${scope!=='knowledge'?button('create-molecule','Create molecule','plus','create-molecule','title="Build from a name, SMILES or drawing on this device"'):''}</header>
     <div class="browse-controls">
       ${searchBox(path,kind==='search'?'Search public knowledge and molecules':'Search '+title.toLowerCase()).replace('<form','<form id="catalog-form"')}
       <div class="filters">
@@ -54,8 +55,9 @@ export function browse(kind,index) {
     <p class="catalog-pending" role="status">Loading public records…</p>
     <section id="catalog-results" aria-labelledby="result-count">
       <div id="related-compounds"></div>
-      <div id="external"></div>
       <h2 id="result-count" tabindex="-1" aria-live="polite">${all.length.toLocaleString('en-GB')} records</h2>
+      <div id="generated-result"></div>
+      <div id="external"></div>
       <div id="compound-help"></div>
       <div id="match-list">${rowsMarkup(all.slice(0,size),scope)}</div>
       <nav class="pager" aria-label="Result pages"></nav>

@@ -14,6 +14,16 @@ The [public name list](web/catalog/compound-names.json) maps 2,829 names and ali
 
 Names are editorial lookup aids. The identifiers were checked against [PubChem](https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest), with [Wikidata CID](https://www.wikidata.org/wiki/Property:P662) and [InChIKey](https://www.wikidata.org/wiki/Property:P235) cross-checks where available. Verify the CID and stereochemistry before use. After a list change, regenerate the Studio and Chinese site copies with their sync scripts and rerun the search tests in all three repositories.
 
+### Create or edit a molecule privately
+
+When a name has no matching public entry, search can suggest a local structure. Try **carvone** and choose either the unspecified 2D structure or an explicit **(R)** or **(S)** isomer. Search terms appear in the page URL. For private input, open **Create molecule** in [Workbench](https://chemvault.science/workbench?create=1) and enter the structure there.
+
+1. Use **Name** for supported common names or English systematic names. [Nazuchem](https://github.com/Ameyanagi/nazuchem) runs locally in a worker. Review the preview and stereochemistry. If a name cannot be resolved, use **SMILES** or **Draw** and put your own label in **Workspace name**.
+2. Choose **Generate & open**. [OpenChemLib](https://cheminfo.github.io/openchemlib-js/) estimates a 3D conformer where possible. Coordinates are predictions. Use the 2D option for a drawing. A 2D fallback keeps physical measurements disabled.
+3. Choose **Save** to keep a private copy in My Vault. Editing a structure creates a separate version with notes and extra files. Measurements and annotations stay with the original geometry. Export a `.cvault` backup to move the workspace to another browser.
+
+Creating a draft leaves the public catalogue unchanged. The [local SMILES templates](web/create/public-smiles.json) are keyed by public CID. The build bundles the parser and library licences alongside their assets.
+
 ### Follow a structure into Workbench
 
 1. Search for cyclohexane and read **The cyclohexane chair**. Choose **Open in Workbench** to load the article’s model and its two hydrogen labels.

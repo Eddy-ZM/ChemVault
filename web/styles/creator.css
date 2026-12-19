@@ -1,0 +1,46 @@
+section.creator{width:min(100%,940px);margin:clamp(18px,5vh,58px) auto}
+section.creator h1{font-size:clamp(1.8rem,3vw,2.35rem);margin:0 0 22px}
+section.creator .builder{padding:clamp(18px,3vw,32px);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}
+dialog.creator{width:min(920px,95vw)}
+.creator .builder-intro{display:flex;align-items:center;gap:8px;font-size:.9rem;color:var(--muted);margin:0 0 18px}
+.builder .builder-modes{display:flex;align-items:stretch;border-bottom:1px solid var(--line);margin-bottom:20px;gap:6px}
+.builder .builder-modes .btn{border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 16px;margin:0;background:transparent}
+.builder .builder-modes [aria-pressed=true]{border-color:var(--primary);color:var(--primary)}
+.builder .builder-grid{display:grid;gap:24px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.builder-fields,.builder-preview{min-width:0}
+.builder-fields label{display:block;line-height:1.4;margin-bottom:6px}
+.builder-fields>label{margin-top:16px}
+.builder .builder-fields p{margin:6px 0}
+.builder .builder-fields .btn.quiet{font-size:.86rem;padding:4px 0;min-height:30px;margin:0}
+.builder .builder-status:not(:empty),.builder .copy-note:not(:empty){margin:14px 0 0}
+.builder .builder-status[data-tone=error]{font-weight:600}
+.builder .builder-actions{border-top:1px solid var(--line);margin-top:22px;padding:18px 0 0;display:flex;flex-wrap:wrap;gap:12px}
+.builder .builder-actions .btn{margin:0}
+.builder-preview{display:flex;flex-direction:column;background:var(--tint);padding:14px 18px;border-radius:var(--radius)}
+.builder-preview h3{font-size:.9rem}
+.builder .sketch-preview{display:flex;align-items:center;justify-content:center;gap:12px;flex:1 1 auto;flex-direction:column;color:var(--muted);font-size:.91rem;text-align:center;padding:8px 0}
+.builder .sketch-preview p{margin:0;max-width:24ch}
+.sketch-preview .diagram{width:100%;height:216px;object-fit:contain}
+.preview-description{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.preview-description .btn.quiet{min-height:38px;padding:6px;margin:0 0 0 auto;font-size:.81rem}
+.builder[data-mode=draw] .builder-grid{display:block}
+.builder .sketch{border:1px solid var(--field);background:#fff;width:100%;height:clamp(350px,46vh,540px);min-width:0;overflow:auto;touch-action:none}
+.sketch-value{color:var(--muted);overflow-wrap:anywhere;max-height:5rem;overflow:auto}
+.work-context button[data-action=edit-copy],.work-context button[data-action=new-molecule]{font-size:inherit;padding:6px 2px}
+@media(max-width:700px) {
+  .builder .builder-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .builder-preview{padding:10px 14px}
+  .builder .sketch-preview:has(p){display:none}
+  .builder-preview:has(.sketch-preview p){display:none}
+  .sketch-preview .diagram{height:145px}
+  .builder .builder-modes .btn{flex:1;padding-inline:3px;gap:4px;font-size:.86rem}
+  .builder .builder-actions .btn.primary{flex:1 1 12em}
+  section.creator{margin:8px auto}
+  section.creator h1{margin:0 0 14px}
+  section.creator .builder{padding:14px}
+}
+@media(max-width:420px){
+  .builder .builder-modes .ico{display:none}
+  .work-context{gap:2px 10px}
+  .work-context button[data-action=new-molecule] .ico,.work-context button[data-action=edit-copy] .ico{display:none}
+}

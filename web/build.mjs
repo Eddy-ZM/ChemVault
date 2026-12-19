@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { emitDesign } from '../design/sync.mjs';
@@ -36,11 +37,17 @@ function sprite() {
 }
 
 export async function bundle(out) {
+  // Load the local name parser only when a name needs interpreting. Precompress
+  // the data so an edge that skips binary compression never sends 20 MB.
+  const grammar=gzipSync(fs.readFileSync('node_modules/nazuchem/dist/nazuchem_bg.wasm'),{level:9});
+  const grammarPath='assets/names-'+createHash('sha256').update(grammar).digest('hex').slice(0,16)+'.bin';
   await build({
-    entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js','web/site.css','web/editor.css','web/secondary.css'],
+    entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js',
+      'web/names/worker.js','web/create/worker.js','web/site.css','web/editor.css','web/secondary.css'],
     outdir:path.join(out,'v1'),outbase:'web',
     // Workers may change even when the shared design version stays fixed.
-    define:{__CV_BUILD__:JSON.stringify(process.env.CF_PAGES_COMMIT_SHA?.match(/^[\da-f]{12}/i)?.[0]||'')},
+    define:{__CV_BUILD__:JSON.stringify(process.env.CF_PAGES_COMMIT_SHA?.match(/^[\da-f]{12}/i)?.[0]||''),
+      __CV_GRAMMAR__:JSON.stringify('/v1/'+grammarPath)},
     // A cached miss for a shared module must not follow it into a new shell release.
     // Keep the content hash for updates within that release.
     chunkNames:`assets/${designVersion}-[name]-[hash]`,assetNames:'assets/[name]-[hash]',
@@ -48,6 +55,10 @@ export async function bundle(out) {
     external:['/assets/*'],
   });
   fs.writeFileSync(path.join(out,'v1/icons.svg'),sprite());
+  fs.writeFileSync(path.join(out,'v1',grammarPath),grammar);
+  fs.copyFileSync('node_modules/openchemlib/dist/resources.json',path.join(out,'v1/create/resources.json'));
+  fs.writeFileSync(path.join(out,'v1/nazuchem-LICENSE.txt'),['LICENSE-MIT','LICENSE-APACHE','NOTICE','THIRD-PARTY-NOTICES.txt']
+    .map(name=>fs.readFileSync('node_modules/nazuchem/'+name,'utf8')).join('\n\n'));
   for (const lib of ['openchemlib','lucide-static','three']) {
     fs.copyFileSync('node_modules/'+lib+'/LICENSE',path.join(out,'v1/'+lib+'-LICENSE.txt'));
   }

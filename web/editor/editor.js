@@ -8,6 +8,7 @@ import { editorLayout } from './layout.js';
 import { findMolecule } from './finder.js';
 import { loadPublicWorkspace } from './pubchem.js';
 import { takePublicChoice } from '../ui/compound.js';
+import { takeCreation } from '../create/client.js';
 import { compoundNames } from '../catalog/names.js';
 import { $, $$, confirmAction, dismissNotice, errorMessage, failure, modal, notice, onAction, savedURL, updateStatus } from '../ui/common.js';
 import { atomDetail, button, icon, esc, labelAtoms, tool } from '../ui/html.js';
@@ -47,7 +48,7 @@ export async function startEditor(root) {
   const params=new URLSearchParams(location.search);
   const id=new URLSearchParams(location.hash.slice(1)).get('workspace') || params.get('workspace');
   let dispose = () => {};
-  function open(w,replace=false) {
+  function open(w,replace=false,message='') {
     checkWorkspace(w);
     dispose();
     dismissNotice();
@@ -56,6 +57,7 @@ export async function startEditor(root) {
       history.replaceState(null,'',w.revision?savedURL(w.id):'/workbench'+record);
     }
     dispose=mount(root,w,open);
+    if (message) notice(message);
     // A failed recency update must never lock the user out of a saved file.
     if (w.revision) void rememberOpened(w.id).catch(() => {});
   }
@@ -65,6 +67,12 @@ export async function startEditor(root) {
       if (w) open(w,true);
       else location.assign('/vault');
     }});
+  }
+  if (!id && !params.has('record') && params.get('create')==='1') {
+    const initial=takeCreation();
+    const {createMolecule}=await import('../create/form.js');
+    createMolecule({root,open,initial});
+    return;
   }
   // Enter the finder without opening an unrelated example. A deep link
   // containing a CID must not itself trigger a third-party request.
@@ -392,12 +400,28 @@ function mount(root, w, open) {
     }
   },{signal});
   $('#display-style').onchange=e=>scene.change({style:e.target.value});
+  function canReplace() {
+    if (saving) throw new Error('Wait for the current save to finish.');
+    if (!dirty) return true;
+    return confirmAction('Replace unsaved work?','Save or export your current changes before switching molecules to keep them.','Discard and open');
+  }
+  async function buildCopy(edit) {
+    const {createMolecule}=await import('../create/form.js');
+    if (signal.aborted || saving || document.querySelector('dialog[open]')) return;
+    createMolecule({open,original:edit?w:null,canReplace:edit?async()=>{
+      if (!dirty || (!w.annotations.length && !w.measurements.length)) return true;
+      if (!await confirmAction('Save the original first?',
+        'Measurements and annotations refer to the original atoms. Save them with this version before opening the edited copy.',
+        'Save original and continue')) return false;
+      await save();
+      if (dirty) throw new Error('Could not save the original. Your current workspace and draft are unchanged.');
+      return true;
+    }:canReplace});
+  }
   onAction(root,{
-    find:()=>findMolecule({open,canReplace:()=>{
-      if (saving) throw new Error('Wait for the current save to finish.');
-      if (!dirty) return true;
-      return confirmAction('Replace unsaved work?','Save or export your current changes before switching molecules to keep them.','Discard and open');
-    }}),
+    find:()=>findMolecule({open,canReplace}),
+    'new-molecule':()=>buildCopy(false),
+    'edit-copy':()=>buildCopy(true),
     open:async()=>{
       if (dirty && !await confirmAction('Open another file?','Opening a file will replace unsaved changes in this tab. Save or export first to keep them.','Choose file')) return;
       openFile({

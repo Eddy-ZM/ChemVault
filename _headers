@@ -32,6 +32,13 @@
 /v1/:type/worker.js
   Cache-Control: no-cache, must-revalidate
 
+# Only the name parser needs WebAssembly. It can load code and data only from this origin.
+/v1/names/worker.js
+  ! Content-Security-Policy
+  ! Referrer-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  Referrer-Policy: no-referrer
+
 /v1/models/*
   Cache-Control: no-cache, must-revalidate
 

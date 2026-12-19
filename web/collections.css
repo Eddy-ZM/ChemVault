@@ -56,6 +56,9 @@ main:is(.search,.molecules,.knowledge){min-height:calc(100svh - 56px)}
 .storage-hint{width:fit-content;background:var(--tint);border-radius:var(--cv-panel);padding:16px 22px;font-size:.91rem}
 .storage-hint svg{color:var(--primary)}
 .storage-hint p{font-size:.86rem;margin-top:3px}
+.vault-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px;margin-bottom:16px}
+.vault-tools input{width:min(340px,100%)}
+.vault .vault-tools .list-intro{margin:10px 0}
 #vault-status:not(:empty){margin:18px 0}
 .tabs{flex-wrap:wrap;margin:28px 0;gap:4px;border-bottom:1px solid var(--line)}
 .tabs button{gap:7px;font-size:.9rem;border-radius:0;border:none;min-height:48px;padding:10px 16px;background:transparent;border-bottom:3px solid transparent;color:var(--muted)}
