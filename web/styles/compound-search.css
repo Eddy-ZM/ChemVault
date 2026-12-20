@@ -1,4 +1,7 @@
 .compound-result{display:flex;flex-direction:column}
+#spelling:not(:empty){margin:-8px 0 10px}
+#spelling a{display:inline-block;min-height:44px;padding:10px 4px;line-height:24px;font-weight:600;text-decoration:underline;text-underline-offset:3px;max-width:100%}
+#spelling a:focus-visible{outline-offset:-2px}
 .compound-result .result-card{height:auto;flex:1}
 .compound-result .result-card:hover,.compound-result .result-card:focus-visible{background:var(--tint)}
 .compound-actions{display:flex;align-items:center;flex-wrap:wrap;gap:3px 16px;min-width:0}

@@ -141,7 +141,7 @@ function readSmiles(smiles) {
     : radical ? 'Local 3D generation does not support radicals.'
     : mol.getAllAtoms() > 80 || mol.getRotatableBondCount() > 16 ? 'This structure is too large or flexible for local 3D generation.'
     : '';
-  return { mol, id, formula, warning };
+  return { mol, id, formula, warning, unknownStereo };
 }
 
 let parameters;
@@ -248,7 +248,10 @@ export async function generateStructure(input, { name, dimension = 'auto', resou
       }
     }
     const sdf = writeSdf(mol, source, 2, name, smiles);
-    return { sdf, smiles, formula, dimension: 2, warning: warning ? warning + ' Showing a 2D diagram.' : '' };
+    // Previews also request 2D. Expose known limits without running a
+    // conformer calculation or treating a requested drawing as an error.
+    const limitation = { reason: warning || source.warning, unknownStereo: source.unknownStereo };
+    return { sdf, smiles, formula, dimension: 2, limitation, warning: warning ? warning + ' Showing a 2D diagram.' : '' };
   } catch (error) {
     if (error instanceof GenerationError) throw error;
     throw new GenerationError(invalid);

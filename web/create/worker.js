@@ -17,7 +17,7 @@ async function create({smiles,name,dimension}) {
       });
     } catch { /* The validated structure still has its own planar layout. */ }
   }
-  return {structure,smiles:result.smiles,formula:result.formula,warning:result.warning,image};
+  return {structure,smiles:result.smiles,formula:result.formula,warning:result.warning,limitation:result.limitation,image};
 }
 
 // Imported metadata is untrusted. Check the graph including stereo before
@@ -29,7 +29,7 @@ async function editable({mol,smiles}) {
   if (Molecule.fromMolfile(candidate.sdf).getIDCode()!==source.getIDCode()) {
     throw new StructureError('The editable text does not reproduce this structure. Open the original file or start a new molecule.');
   }
-  return {smiles:input};
+  return {smiles:input,limitation:candidate.limitation};
 }
 
 self.onmessage=async ({data})=>{

@@ -8,7 +8,8 @@ import { editorLayout } from './layout.js';
 import { findMolecule } from './finder.js';
 import { loadPublicWorkspace } from './pubchem.js';
 import { takePublicChoice } from '../ui/compound.js';
-import { takeCreation } from '../create/client.js';
+import { readEditable, takeCreation } from '../create/client.js';
+import { drawingHint, isGeneratedDrawing, isGeneratedEstimate } from '../chem/generated-record.js';
 import { compoundNames } from '../catalog/names.js';
 import { $, $$, confirmAction, dismissNotice, errorMessage, failure, modal, notice, onAction, savedURL, updateStatus } from '../ui/common.js';
 import { atomDetail, button, icon, esc, labelAtoms, tool } from '../ui/html.js';
@@ -48,7 +49,7 @@ export async function startEditor(root) {
   const params=new URLSearchParams(location.search);
   const id=new URLSearchParams(location.hash.slice(1)).get('workspace') || params.get('workspace');
   let dispose = () => {};
-  function open(w,replace=false,message='') {
+  function open(w,replace=false,limitation) {
     checkWorkspace(w);
     dispose();
     dismissNotice();
@@ -56,8 +57,7 @@ export async function startEditor(root) {
       const record=w.source.kind==='library'?'?'+new URLSearchParams({record:w.source.recordKey,version:w.source.version}):'';
       history.replaceState(null,'',w.revision?savedURL(w.id):'/workbench'+record);
     }
-    dispose=mount(root,w,open);
-    if (message) notice(message);
+    dispose=mount(root,w,open,limitation);
     // A failed recency update must never lock the user out of a saved file.
     if (w.revision) void rememberOpened(w.id).catch(() => {});
   }
@@ -161,8 +161,9 @@ export async function startEditor(root) {
   }
 }
 
-function mount(root, w, open) {
+function mount(root, w, open, limitation) {
   const {structure:s, view}=w;
+  const estimated=isGeneratedEstimate(w);
   const ctrl=new AbortController(), { signal }=ctrl;
   const small=matchMedia('(max-width: 1000px)');
   const act = name=>$('[data-action="'+name+'"]',root);
@@ -255,12 +256,13 @@ function mount(root, w, open) {
   small.addEventListener('change',()=>showPanel('canvas'),{signal});
   function selectionHelp() {
     const n=w.selection.length;
-    const text=view.mode==='2d' ? (s.dimension===2?'2D drawing · no 3D coordinates to measure.':unavailable?
+    const text=view.mode==='2d' ? (s.dimension===2?drawingHint(limitation)||'2D drawing · no 3D coordinates to measure.':unavailable?
       '3D display unavailable. You can still annotate or export.':'Switch to 3D to measure distances and angles.') :
       n>3?n+' selected. Deselect atoms to measure 2 or 3, or annotate the group.':
       n===3?'Measure the angle (°). The second atom is the vertex.':
       n===2?'Measure the distance (Å) or select a third atom for an angle.':
       n===1?'1 selected. Pick one more for a distance or two more for an angle.':
+      estimated?'Local 3D estimate. Check the geometry before use. Select 2 atoms for a distance or 3 for an angle.':
       'Select 2 atoms for a distance (Å) or 3 for an angle (°). Then choose Measure.';
     const hint=$('#measure-help',root);
     if (hint.textContent!==text || mode==='select' && hint.dataset.tone==='pending')
@@ -474,6 +476,23 @@ function mount(root, w, open) {
     if (btn) pick(btn.dataset.atom);
   });
   showPanel('canvas'); syncView(); syncSelection(); observations(); files(); setMode('select');
+  function explainDrawing(info) {
+    if (signal.aborted || !info?.reason) return;
+    limitation=info;
+    const edit=act('edit-copy');
+    if (info.unknownStereo) edit.innerHTML=icon('pencil-line')+'Edit stereochemistry';
+    edit.setAttribute('aria-describedby','measure-help');
+    $('.work-context',root).classList.add('geometry-notice');
+    selectionHelp();
+  }
+  if (limitation?.reason) {
+    explainDrawing(limitation);
+    act('edit-copy').focus();
+  } else if (!limitation && isGeneratedDrawing(w)) {
+    // On reopen, recheck the supplied SMILES against the saved graph before
+    // explaining a limitation. A missing worker must not block the notebook.
+    void readEditable(s,signal).then(({limitation})=>explainDrawing(limitation),()=>{});
+  }
   if (dirty) updateStatus(status,'Unsaved changes','pending');
   return ()=>{ctrl.abort();scene.dispose();};
 }

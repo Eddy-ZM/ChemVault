@@ -31,6 +31,16 @@
 .tutorial .citations a { padding-inline: 4px }
 .identity .reading-links { margin-top: 10px }
 .identity .reading-links .text-link { display: flex; width: fit-content; justify-content: flex-start }
+.identity .review-meta .status { color: var(--pending); font-size: .9375rem; font-weight: 600 }
+.identity .review-meta a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .9375rem;
+  font-weight: 600;
+}
+.identity .record-review { color: var(--muted); font-size: .9375rem; margin-top: 4px }
+.identity .record-review + .lead { margin-top: 14px }
 
 /* Without coordinates a record is a short lookup, with no viewer placeholder. */
 .catalogue-entry { max-width: 760px; margin-inline: auto }

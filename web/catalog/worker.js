@@ -1,5 +1,6 @@
 import { search } from './search.js';
 import { compoundNames } from './names.js';
+import { suggestSpelling } from './spelling.js';
 
 let data;
 self.onmessage = async ({ data: { scope, filters, page, size, sequence } }) => {
@@ -23,7 +24,8 @@ self.onmessage = async ({ data: { scope, filters, page, size, sequence } }) => {
     const current=Math.max(1,Math.min(page,Math.ceil(count/size)));
     const start=(current-1)*size;
     const result=matches.slice(start,start+size);
-    self.postMessage({sequence,result,count,current,related});
+    const spelling=count?'':suggestSpelling(names,{...filters,scope});
+    self.postMessage({sequence,result,count,current,related,spelling});
   } catch {
     data=null;
     self.postMessage({sequence,error:'Could not open the search index. Check your connection and retry.'});

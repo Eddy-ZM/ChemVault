@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { migrate } from '../web/catalog/migrate.mjs';
 import { buildLibrary } from '../web/content/library.mjs';
 import { makeIndex, search } from '../web/catalog/search.js';
+import { suggestSpelling } from '../web/catalog/spelling.js';
 import { compoundIndex } from '../web/catalog/compound-index.mjs';
 import { compoundActions } from '../web/ui/compound.js';
 import { publicCID, loadPublicWorkspace } from '../web/editor/pubchem.js';
@@ -21,6 +22,48 @@ const examples=[
   ['布洛芬',3672],['Ibuprofen',3672],['CID 3672',3672],['D-葡萄糖',5793],['L-葡萄糖',2724488],
   ['甲烷',297],['methane',297],['氯化钠',5234],['甘氨酸',750],['乙醇',702],['C₈H₁₀N₄O₂',2519]
 ];
+
+test('spelling hints are search text only and leave catalogue matching unchanged',()=>{
+  for (const [q,expected] of [['caffiene','caffeine'],['  Caffiene  ','caffeine'],['cafeine','caffeine'],
+    ['cafffeine','caffeine'],['apsirin','aspirin'],['methnaol','methanol']]) {
+    assert.equal(search(publicIndex,{q}).length,0,q);
+    for (const scope of ['all','molecules']) {
+      const hint=suggestSpelling(finder,{q,scope});
+      assert.equal(hint,expected);
+      const [first]=search(publicIndex,{q:hint,scope});
+      assert.equal(first.title.toLowerCase(),expected);
+      assert.ok(first.hasStructure);
+    }
+  }
+  assert.equal(search(publicIndex,{q:'caffiene'}).length,0);
+});
+
+test('spelling hints abstain on formulas, structure notation, identifiers, qualifiers and filters',()=>{
+  for (const q of ['','caffeine','coffee','caff','unknown','cafFeine','caffeinx','randominput','C8H10N4O2',
+    'C₈H₁₀N₄O₂','C8H8O','CO','CCO','CCCCCC','c1ccccc1','CN1C=NC2=C1C(=O)N(C(=O)N2C)C','SMILES:caffiene',
+    '58-08-2','CID 2519','caffiene 2519','(S)-carvone','(R)-caffiene','D-glucose','trans-caffiene',
+    '2,3-dimethylpentane','乙醇','open caffiene','caffiene?','ethanal','caffiene'.repeat(5)]) {
+    assert.equal(suggestSpelling(finder,{q}),'',q);
+  }
+  for (const filters of [{type:'compound'},{type:'reagent'},{topic:'Solvent'},{scope:'knowledge'},
+    {availability:'family'},{availability:'model'},{availability:'record'}]) {
+    assert.equal(suggestSpelling(finder,{q:'caffiene',...filters}),'');
+  }
+  assert.deepEqual(search(publicIndex,{q:'C8H8O'}).map(r=>r.id).sort(),['acetophenone','styrene-oxide']);
+});
+
+test('an ambiguous name, alias or missing local structure cannot produce a spelling hint',()=>{
+  const query={q:'caffiene'};
+  const caffeine=finder.find(row=>row.cid===2519);
+  assert.equal(suggestSpelling([],query),'');
+  assert.equal(suggestSpelling([{...caffeine,hasStructure:false}],query),'');
+  assert.equal(suggestSpelling([{...caffeine,cid:undefined,publicCid:2519}],query),'');
+  for (const alias of ['caffiene','caffeine','caffienee']) {
+    const conflict={title:'Different entry',aliases:[alias],publicCid:1};
+    assert.equal(suggestSpelling([caffeine,conflict],query),'');
+    assert.equal(suggestSpelling([conflict,caffeine],query),'');
+  }
+});
 
 test('exact public identity ranks ahead of partial names in both catalogue and finder',()=>{
   for (const [q,expected] of examples) {

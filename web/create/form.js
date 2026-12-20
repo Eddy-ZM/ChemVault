@@ -4,7 +4,11 @@ import { previewImage, isomerChoices } from './preview.js';
 import { encodeAttachment } from '../vault/attachments.js';
 import { checkWorkspace } from '../vault/schema.js';
 import { fromStructure } from '../editor/workspace.js';
+import { drawingHint } from '../chem/generated-record.js';
 import { asSmiles, buildMolecule, fromQuery, readEditable, safeLabel } from './client.js';
+
+// The first example needs no stereochemical choice before estimating 3D.
+export const exampleName='2,2-dimethylpentane';
 
 function controls(original) {
   return `<form class="builder" autocomplete="off">
@@ -16,9 +20,9 @@ function controls(original) {
       <div class="builder-fields">
         <div data-input="name">
           <label for="chemical-name">Chemical name</label>
-          <input id="chemical-name" maxlength="200" placeholder="e.g. 2,3-dimethylpentane" spellcheck="false">
+          <input id="chemical-name" maxlength="200" placeholder="e.g. ${exampleName}" spellcheck="false">
           <p class="small">Use an English systematic name or a known common name. A formula alone cannot distinguish isomers.</p>
-          ${button('example-name','Try 2,3-dimethylpentane',null,'quiet')}
+          ${button('example-name','Try '+exampleName,null,'quiet')}
         </div>
         <div data-input="smiles" hidden>
           <label for="molecule-smiles">SMILES</label>
@@ -34,7 +38,7 @@ function controls(original) {
         <label for="molecule-label">Workspace name <span class="small">(optional)</span></label>
         <input id="molecule-label" maxlength="200" placeholder="My molecule" spellcheck="false">
         <label for="molecule-geometry">Coordinates</label>
-        <select id="molecule-geometry">
+        <select id="molecule-geometry" aria-describedby="geometry-hint">
           <option value="auto">Estimate 3D when possible</option><option value="2d">2D drawing only</option>
         </select>
       </div>
@@ -44,10 +48,11 @@ function controls(original) {
         <div class="preview-description"></div>
       </div>
     </div>
+    <p class="geometry-hint" id="geometry-hint" role="status"></p>
     <p class="builder-status small" role="status" aria-live="polite"></p>
     ${original?'<p class="small copy-note">The edited copy keeps your notes and extra files. Measurements, selections and annotations belong to the previous geometry and stay with the original.</p>':''}
     <div class="actions builder-actions">
-      <button class="btn primary" type="submit">${original?'Open edited copy':'Generate &amp; open'}${icon('arrow-right',17)}</button>
+      <button class="btn primary" type="submit" aria-describedby="geometry-hint">${original?'Open edited copy':'Generate &amp; open'}${icon('arrow-right',17)}</button>
       ${button('stop','Cancel generation',null,'','hidden')}
       ${original?'':'<span class="small">Review any estimated coordinates before use.</span>'}
     </div>
@@ -81,6 +86,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   const form=$('form.builder',host), chem=$('#chemical-name',form), text=$('#molecule-smiles',form);
   const label=$('#molecule-label',form), geometry=$('select',form), panel=$('.builder-preview',form);
   const status=$('.builder-status',form), preview=$('.sketch-preview',form), details=$('.preview-description',form);
+  const hint=$('.geometry-hint',form);
   const sketch=$('.sketch',form), sketchText=$('.sketch-value',form), stop=$('[data-action=stop]',form);
   const life=new AbortController(), {signal}=life;
   let pending,timer,mode,latest,editor,working=false,changed=false,drawRevision=0;
@@ -123,13 +129,20 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   function message(s='',tone='') {
     updateStatus(status,s,tone);
   }
+  function showHint() {
+    hint.textContent=geometry.value==='2d'?'2D drawings have no physical scale. Measurements require 3D coordinates.':
+      drawingHint(latest?.limitation,mode);
+    if (latest) message(mode==='name' && !hint.textContent?'Check the proposed structure and stereochemistry before opening.':'');
+  }
   function clearPreview() {
     latest=null;
+    showHint();
     preview.innerHTML=icon('atom',42)+'<p>Enter a name or SMILES to see the structure.</p>';
     details.replaceChildren();
   }
   function show(candidate) {
     latest=candidate;
+    showHint();
     preview.innerHTML=previewImage(candidate,'Molecular connectivity');
     details.innerHTML=`<strong>${formula(candidate.formula)}</strong>
       <span class="small">${candidate.cid?'Reference SMILES · PubChem CID '+candidate.cid:candidate.origin==='name'?'Interpreted from the name':'Generated locally'}</span>
@@ -171,7 +184,6 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       request.throwIfAborted();
       if (!submit) {
         show({...candidate,input});
-        message(mode==='name'?'Check the proposed structure and stereochemistry before opening.':'');
         return;
       }
       const next=await toWorkspace(candidate,original,name);
@@ -183,7 +195,14 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       if (!root) host.close();
       dispose();
       onDone?.();
-      open(next,true,candidate.warning);
+      open(next,true,candidate.limitation);
+      // The form may have been scrolled to its last field. Keep the title
+      // and controls visible, with room for the model on short screens.
+      const workspace=$('#main');
+      if (document.activeElement===document.body) workspace.focus({preventScroll:true});
+      const viewer=$('.stage .viewer',workspace);
+      if (viewer && viewer.getBoundingClientRect().bottom+scrollY>innerHeight) workspace.scrollIntoView();
+      else window.scrollTo(0,0);
     } catch(error) {
       if (!request.aborted) {
         clearPreview();
@@ -258,6 +277,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   }
   stop.onclick=()=>{cancel();busy(false);message('Generation cancelled. Your input is unchanged.');};
   form.onsubmit=event=>{event.preventDefault();void build(true);};
+  geometry.onchange=showHint;
   form.oninput=event=>{
     changed=true;
     if (event.target===chem || event.target===text) schedule();
@@ -277,7 +297,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       const choice=latest?.isomers?.[Number(btn.dataset.index)];
       if (choice) example(chem,choice.name);
     },
-    'example-name':()=>example(chem,'2,3-dimethylpentane'),
+    'example-name':()=>example(chem,exampleName),
     'example-smiles':()=>example(text,'CCOC(=O)C'),
   },signal);
   async function begin() {
@@ -306,7 +326,13 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
         schedule(0);
       } catch (error) {
         if (!request.aborted) message(errorMessage(error)+' You can enter a new structure.','error');
-      } finally {if (!signal.aborted) busy(false);}
+      } finally {
+        if (!signal.aborted) {
+          busy(false);
+          // Reading the original temporarily disables the focused field.
+          if (document.activeElement===document.body || document.activeElement===host) text.focus();
+        }
+      }
       return;
     }
     await changeMode(text.value?'smiles':'name');

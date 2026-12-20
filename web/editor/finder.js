@@ -1,7 +1,8 @@
 import { compoundNames } from '../catalog/names.js';
 import { search } from '../catalog/search.js';
+import { suggestSpelling } from '../catalog/spelling.js';
 import { lookupCompound } from '../catalog/pubchem.js';
-import { $, modal, onAction, errorMessage, updateStatus } from '../ui/common.js';
+import { $, searchDialog, onAction, errorMessage, updateStatus } from '../ui/common.js';
 import { button, esc, icon } from '../ui/html.js';
 import { compoundChoices, compoundHelp } from '../ui/compound.js';
 import { loadPublicWorkspace } from './pubchem.js';
@@ -9,7 +10,7 @@ import { getModel, fromModel } from './workspace.js';
 import { checkWorkspace } from '../vault/schema.js';
 
 export function findMolecule({open,initial='',canReplace=()=>true}) {
-  const dialog=modal('Find a molecule',`
+  const dialog=searchDialog('Find a molecule',`
     <form class="search-box" role="search">
       ${icon('search')}<input type="search" autofocus aria-label="Compound name, formula or CID" placeholder="Name, formula or CID" maxlength="300" value="${esc(initial)}" autocomplete="off">
       <button class="btn primary" type="submit">Find</button>
@@ -20,7 +21,7 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
     <div class="finder-create">${button('create','Create molecule','plus')}<span class="small">Use a name, SMILES or a drawing on this device.</span></div>
     <div class="finder-more" hidden>
       ${button('public','Search PubChem','search')}
-      <span class="small">Only this name or CID is sent to PubChem. Try an English name for compounds outside this list.</span>
+      <span class="small">Choose Search PubChem to send the name or CID to NCBI PubChem. Your notes and files stay here.</span>
     </div>
     ${compoundHelp}`);
   dialog.classList.add('finder');
@@ -36,7 +37,7 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
   }
   function busy(value){
     results.setAttribute('aria-busy',String(value));
-    for (const btn of dialog.querySelectorAll('button[data-action="choose"],button[data-action="public"],button[data-action="create"]')) btn.disabled=value;
+    for (const btn of dialog.querySelectorAll('.finder-results button,button[data-action="public"],button[data-action="create"]')) btn.disabled=value;
   }
   const leave=()=>{
     cycle.abort();
@@ -55,15 +56,21 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
     updateStatus(status,external?'Searching PubChem…':q?'Looking for molecules…':'Choose an example or type a name.');
     busy(true);
     try {
-      let rows;
+      let rows,spelling='';
       if (external) {
         rows=(await lookupCompound(q,signal)).map(r=>({title:r.title,formula:r.formula,type:'compound',publicCid:r.cid}));
       } else {
         const names=await compoundNames();
         rows=q?search(names,{q,scope:'molecules'}):names.filter(r=>[2519,702,8078].includes(r.cid));
+        if (q && !rows.length) spelling=suggestSpelling(names,{q,scope:'molecules'});
       }
       signal.throwIfAborted();
       show(rows.slice(0,8));
+      if (spelling) {
+        updateStatus(status,'No local match. Did you mean '+spelling+'?');
+        results.innerHTML=button('spelling','Find '+spelling,'search','','value="'+esc(spelling)+'"');
+        return;
+      }
       if (q) updateStatus(status,rows.length?
         (rows.length>8?'First 8 of '+rows.length:rows.length)+(rows.length===1?' match':' matches')+(external?' in PubChem':''):
         external?'No PubChem matches. Create your own molecule below.':'No local match. Create a molecule or try PubChem.');
@@ -81,6 +88,11 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
   input.oncompositionend=()=>{clearTimeout(timer);timer=setTimeout(()=>find(),110);};
   $('form',dialog).onsubmit=e=>{e.preventDefault();find();};
   onAction(dialog,{
+    spelling(btn) {
+      input.value=btn.value;
+      input.focus();
+      return find();
+    },
     async create(){
       const {createMolecule}=await import('../create/form.js');
       if (!dialog.open) return;

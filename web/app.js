@@ -1,4 +1,4 @@
-import { $, dismissNotice, errorMessage, failure, fetchData, modal, onAction, notice } from './ui/common.js';
+import { $, dismissNotice, errorMessage, failure, fetchData, searchDialog, onAction, notice } from './ui/common.js';
 import { searchBox, service } from './pages/shell.js';
 import { resolveLegacy } from './catalog/legacy.js';
 import { rememberPublicChoice } from './ui/compound.js';
@@ -38,14 +38,8 @@ trigger.setAttribute('aria-label','Search '+hint+' · Knowledge and molecules');
 trigger.title='Search knowledge and molecules ('+hint+')';
 
 function globalSearch(target) {
-  const el=modal('Search knowledge and molecules',searchBox('/search','Search public knowledge and molecules')+
+  const el=searchDialog('Search knowledge and molecules',searchBox('/search','Search public knowledge and molecules')+
     '<p>Search the public catalogue or <a href="/workbench?create=1">create a molecule privately</a>. For instructions, open '+service('docs','/','Docs (中文)')+'. Private work stays in My Vault.</p>');
-  el.addEventListener('keydown',e=>{
-    if (e.key!=='Escape' || e.isComposing || e.keyCode===229) return;
-    // An input of type search would otherwise clear its text on the first Escape.
-    e.preventDefault();
-    el.close();
-  });
   el.addEventListener('close',()=>{
     if (target.isConnected) target.focus({preventScroll:true});
   },{once:true});

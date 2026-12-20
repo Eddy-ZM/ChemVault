@@ -22,7 +22,7 @@ export function compoundActions(row,{inside=false}={}) {
   return `<div class="compound-actions">${open}${studioEdit(cid)}</div>`;
 }
 
-export const compoundHelp = `<p class="compound-help">Use Workbench for measurements and notes. Edit structure opens Molecule Studio in a new tab. PubChem and Studio receive only the selected CID.</p>`;
+export const compoundHelp = `<p class="compound-help">Use Workbench for measurements and notes. Open from PubChem uses the selected CID. Edit structure opens Molecule Studio in a new tab with that CID.</p>`;
 
 export function compoundChoices(rows, inside=false) {
   if (!rows.length) return '';

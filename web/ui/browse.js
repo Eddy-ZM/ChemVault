@@ -13,7 +13,7 @@ export function startBrowse(root,kind) {
   const form=$('#catalog-form'), input=$('input[name=q]',form), filters=$$('.filters select',root);
   const heading=$('#result-count'), list=$('#match-list'), pager=$('.pager',root), external=$('#external');
   const reveal=()=>$('.catalog-pending',root)?.remove();
-  const generated=$('#generated-result',root);
+  const generated=$('#generated-result',root), correction=$('#spelling',root);
   let worker, sequence=0, timer, active, displayedQuery='';
   let countLocal=null, countPublic=0, generation, draft;
   const clearSuggestions=suggestCompounds(form,
@@ -39,6 +39,7 @@ export function startBrowse(root,kind) {
     if (!parts.length && pending) parts.push('Looking for a structure');
     updateStatus(heading,parts.join(' · ')+(displayedQuery?' for “'+displayedQuery+'”':''));
     list.hidden=countLocal===0 && !!(countPublic || draft || pending);
+    correction.hidden=!!(countPublic || draft) || input.value.trim()!==displayedQuery;
   }
   function discardSupplement() {
     active?.abort();
@@ -126,11 +127,15 @@ export function startBrowse(root,kind) {
     if (page>1) query.set('page',page); else query.delete('page');
     return `<a class="btn" href="${esc(location.pathname+(query.size?'?'+query:''))}" data-pager="${page}">${arrow==='left'?icon('chevron-left'):''}${label}${arrow==='right'?icon('chevron-right'):''}</a>`;
   }
-  function render({count,result,current,related=[]},focus) {
+  function render({count,result,current,related=[],spelling},focus) {
     reveal();
     list.removeAttribute('aria-busy');
     const totalPages=Math.ceil(count/size);
     countLocal=count;
+    if (spelling) {
+      const href=location.pathname+'?'+new URLSearchParams({q:spelling});
+      correction.innerHTML=`Did you mean <a href="${esc(href)}" aria-label="Search ChemVault for ${esc(spelling)}">${esc(spelling)}</a>?`;
+    }
     summarize();
     const limited=scope!=='all'||filters.some(f=>f.value);
     const supplement=$('#related-compounds',root);
@@ -179,6 +184,7 @@ export function startBrowse(root,kind) {
     }
     countLocal=null;
     list.hidden=false;
+    correction.replaceChildren();
     discardSupplement();
     generation=null;
     $('#related-compounds',root).replaceChildren();
@@ -224,8 +230,8 @@ export function startBrowse(root,kind) {
     }
   };
   filters.forEach(field=>{field.disabled=false; field.onchange=submit;});
-  pager.onclick=event=>{
-    const link=event.target.closest('a[data-pager]');
+  pager.onclick=correction.onclick=event=>{
+    const link=event.target.closest('a');
     if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     history.pushState(null,'',link.href);

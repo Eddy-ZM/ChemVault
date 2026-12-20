@@ -11,18 +11,25 @@ function empty(title, message, link, href, glyph) {
     <h2>${title}</h2><p>${message}</p><a class="btn primary" href="${href}">${link} ${icon('arrow-right')}</a></div>`;
 }
 
-function workItem(row, index) {
+export function workItem(row, index) {
   const {title,id,updatedAt,openedAt,method,deletedAt}=row;
+  const href=deletedAt?'':savedURL(id);
+  const name=esc(title), titleId='vault-title-'+index;
+  const description=`aria-describedby="${titleId}"`;
+  const actions=deletedAt?
+    button('restore','Restore','undo-2','',description)+button('purge','Delete forever','trash-2','',description):
+    `<a class="btn primary vault-open" href="${href}" aria-label="Open ${name}">Open ${icon('arrow-right')}</a>`+
+    button('rename','Rename','pencil','',description)+button('export','Export','download','',`aria-label="Export ${name}"`)+
+    tool('trash','Move '+title+' to trash','trash-2');
   return `<li class="vault-item" data-index="${index}">
     <div class="symbol">${icon(deletedAt?'trash-2':'box',23)}</div>
     <div class="item-name">
-      ${deletedAt?`<strong>${esc(title)}</strong>`:`<a href="${savedURL(id)}">${esc(title)}</a>`}
+      ${deletedAt?`<strong id="${titleId}">${name}</strong>`:`<a id="${titleId}" href="${href}">${name}</a>`}
       <span>${esc(method)} · ${row.atomCount} atoms</span>
       ${openedAt && !deletedAt ? `<span>Opened ${dateLabel(openedAt)}</span>` : ''}
     </div>
     <time datetime="${esc(deletedAt || updatedAt)}">${deletedAt?'Trashed':'Updated'} ${dateLabel(deletedAt || updatedAt)}</time>
-    <div class="actions">${deletedAt?button('restore','Restore','undo-2')+button('purge','Delete forever','trash-2'):
-      button('rename','Rename','pencil')+button('export','Export','download','','aria-label="Export '+esc(title)+'"')+tool('trash','Move '+title+' to trash','trash-2')}</div>
+    <div class="actions">${actions}</div>
   </li>`;
 }
 function favoriteItem(row,i) {

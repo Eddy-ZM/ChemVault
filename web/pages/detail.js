@@ -10,7 +10,7 @@ export function bookmark() {
 }
 function sourceList(record) {
   if (!record.sources.length) return `<p class="source-note" id="sources">${esc(record.provenance)} · No external reference supplied.</p>`;
-  return `<section class="sources" id="sources"><h2>Sources</h2>
+  return `<section class="sources" id="sources" tabindex="-1" aria-labelledby="sources-title"><h2 id="sources-title">Sources</h2>
     ${record.provenance?`<p>${esc(record.provenance)}</p>`:''}
     <ol>${record.sources.map((source,i)=>`<li id="source-${i+1}" tabindex="-1">${linkToSource(source)}</li>`).join('')}</ol>
   </section>`;
@@ -150,6 +150,7 @@ const row=(label,value,code=false)=>value?`<div><dt>${esc(label)}</dt><dd${code?
 export function molecule(r,m) {
   const ident=r.identity;
   const lookup=r.lookup;
+  const needsReview=r.status==='Needs review';
   const structureActions=m?linkedModel(m)+studioEdit(ident.CID):
     lookup?compoundActions({...r,publicCid:lookup.cid,version:lookup.version,modelKey:lookup.record}):'';
   const aliases=r.aliases.filter(x=>x.toLowerCase()!==r.title.toLowerCase());
@@ -162,7 +163,13 @@ export function molecule(r,m) {
     <div class="identity">
       <div>
         <div class="kicker">${r.generated?'Series entry':'Molecule record'}</div>
-        <h1>${esc(r.title)}</h1><div class="meta">${r.formula?`<strong class="formula">${formula(r.formula)}</strong>`:''} ${status(r)}</div>
+        <h1>${esc(r.title)}</h1>
+        <div class="meta${needsReview?' review-meta':''}">
+          ${r.formula?`<strong class="formula">${formula(r.formula)}</strong>`:''} ${status(r)}
+          ${needsReview && r.sources.length?'<a href="#sources">Sources</a>':''}
+        </div>
+        ${needsReview?`<p class="record-review">No completed review is recorded for this catalogue entry.
+          ${r.sources.length?'Check the sources before citing it.':'No external source is listed. Check the details independently before citing this entry.'}</p>`:''}
         <p class="lead">${esc(r.summary)}</p>
         <div class="actions">${structureActions}${bookmark()}${button('export-record',m?'Export':'Export text','download','','disabled')}</div>
         ${lookup?`<p class="compound-help">Edit structure opens Molecule Studio using PubChem CID ${lookup.cid}. Your notes and files stay here.</p>`:''}

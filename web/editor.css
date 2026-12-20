@@ -5,8 +5,7 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .work-head,.panel-title,.name-input,.stage-actions,.view-actions,.selection-bar,.mobile-panels{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .work-head{gap:16px}
 .work-context,.work-feedback{display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}
-.work-context{color:var(--muted);font-size:.84rem}
-.work-context a{display:inline-flex;gap:6px;align-items:center;min-height:24px;text-decoration:none}
+.work-context a{display:inline-flex;gap:6px;align-items:center;min-height:44px;text-decoration:none}
 .work-context a:hover{text-decoration:underline}
 .work-context [data-action=find]{font-size:.86rem;padding:7px 12px;color:var(--primary);border-color:var(--line)}
 .work-context .edit-structure{font-size:.86rem;min-height:44px}
@@ -21,7 +20,7 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .name-input input{font-size:1.12rem;font-weight:600;line-height:1.25;background:transparent;border-color:transparent;padding:6px;color:var(--ink)}
 .name-input input:is(:hover,:focus){border-color:var(--field);background:var(--surface)}
 .name-input input:not(:focus){text-overflow:ellipsis}
-#save-state{display:block;margin-left:29px;font-size:.8rem}
+#save-state{display:block;margin-left:29px}
 .toolbar{gap:7px;justify-content:flex-end}
 .toolbar .btn{padding:9px 13px;font-size:.875rem}
 .mobile-panels{display:none}
@@ -29,16 +28,16 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
 .work-grid>aside{min-width:0;overflow-y:auto;padding:16px;scrollbar-width:thin}
 .workbench h2{font:600 1.05rem/1.4 var(--sans);letter-spacing:-.015em}
 .workbench h3,.workbench label,.workbench summary{font-size:.88rem}
-.workbench .small,.workbench small{font-size:.8rem;line-height:1.55}
+.workbench .small,.workbench small{font-size:.875rem;line-height:1.55}
 .panel-title .icon-btn,.observation .icon-btn{padding:6px;border-color:transparent;color:var(--muted)}
 #object-panel{display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)}
 .object-name{display:flex;gap:10px;border:1px solid var(--line);background:var(--tint);padding:12px;align-items:center;border-radius:var(--cv-radius);font-size:.91rem}
 .object-name strong{text-transform:capitalize}
 .object-name small{display:block}
 #object-panel>.panel-title:nth-of-type(3){border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
-#selection-size{font-size:.76rem;color:var(--muted)}
+#selection-size{font-size:.8125rem;color:var(--muted)}
 .atom-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:5px;overflow:auto;scrollbar-width:thin}
-.atom-list button{display:flex;align-items:center;padding:6px;gap:5px;font-size:.8rem;border:1px solid var(--line);min-height:44px;font-variant-numeric:tabular-nums}
+.atom-list button{display:flex;align-items:center;padding:6px;gap:5px;font-size:.875rem;border:1px solid var(--line);min-height:44px;font-variant-numeric:tabular-nums}
 .atom-list button span{font-size:.72rem;margin-left:auto}
 .atom-list i{width:11px;height:11px;border-radius:50%;border:1px solid #26395433;flex:none}
 #inspector{border-left:1px solid var(--line);font-size:.89rem}
@@ -109,7 +108,7 @@ body[data-page=workbench] .wrap{max-width:1820px;width:calc(100% - 56px)}
   .work-context [data-action=find]{padding:7px}
   .work-context .edit-structure .ico:first-child{display:none}
   .toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-  .toolbar .btn,.mobile-panels .btn{font-size:.82rem;gap:5px;padding:7px 2px}
+  .toolbar .btn,.mobile-panels .btn{font-size:.875rem;gap:5px;padding:7px 2px}
   .toolbar .ico,.mobile-panels .ico{width:16px}
   .view-actions{gap:2px}
   .view-actions .icon-btn{min-width:44px;padding:7px;flex:1;max-width:48px}

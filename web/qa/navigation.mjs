@@ -134,9 +134,11 @@ async function run(name) {
     assert.equal(await cards.first().getAttribute('href'),caffeine);
     for (const query of identifiers) {
       await search(query);
+      assert.equal(await $('#spelling a').count(),0,query);
       assert.equal(await cards.first().getAttribute('href'),caffeine,query);
     }
     await search('C8H8O');
+    assert.equal(await $('#spelling a').count(),0);
     const choices=['/molecules/acetophenone','/molecules/styrene-oxide'];
     assert.deepEqual((await links()).sort(),choices);
     await screenshot('choices');
@@ -150,7 +152,39 @@ async function run(name) {
     }
     check('names, aliases, identifiers and ambiguous formula selection');
   }
+  async function spelling() {
+    const hint=$('#spelling a');
+    await search('caffiene');
+    assert.equal(await hint.getAttribute('href'),'/search?q=caffeine');
+    assert.equal(await cards.count(),0);
+    await $('select[name=type]').selectOption('reagent');
+    await ready('/search?q=caffiene&type=reagent');
+    assert.equal(await hint.count(),0);
+    await $('select[name=topic]').selectOption('Solvent');
+    await $('select[name=type]').selectOption('');
+    await ready('/search?q=caffiene&topic=Solvent');
+    assert.equal(await hint.count(),0);
+    await $('select[name=topic]').selectOption('');
+    await ready('/search?q=caffiene');
+    assert.equal(await hint.count(),1);
+    await search('unknownproject');
+    assert.equal(await hint.count(),0);
+    for (const id of ['custom-smiles','custom-draw','pubchem']) assert.ok(await action(id).isVisible());
+    await page.goto('/molecules?q=caffiene');
+    await ready('/molecules?q=caffiene');
+    assert.equal(await hint.getAttribute('href'),'/molecules?q=caffeine');
+    await $('select[name=availability]').selectOption('model');
+    await ready('/molecules?q=caffiene&availability=model');
+    assert.equal(await hint.count(),0);
+    await page.goto('/knowledge?q=caffiene');
+    await ready('/knowledge?q=caffiene');
+    assert.equal(await hint.count(),0);
+    assert.deepEqual(requests,[]);
+    check('spelling hints respect scope, active filters and unknown names');
+  }
   async function filters() {
+    await page.goto('/search');
+    await ready('/search');
     await search('cyclohexane');
     await $('select[name=type]').selectOption('reagent');
     await ready('/search?q=cyclohexane&type=reagent');
@@ -212,13 +246,27 @@ async function run(name) {
     assert.equal(requests.length,initial);
     await action('find').click();
     const find=$('dialog.finder input');
+    await find.fill('caffiene');
+    const correction=button('Find caffeine');
+    await correction.waitFor();
+    assert.equal(await find.inputValue(),'caffiene');
+    assert.equal(await $('dialog.finder [data-cid]').count(),0);
+    await correction.press('Enter');
+    await $('dialog.finder [data-cid="2519"]').waitFor();
+    assert.equal(await find.inputValue(),'caffeine');
+    for (const event of [{isComposing:true},{keyCode:229}]) {
+      await find.dispatchEvent('keydown',{key:'Escape',...event});
+      assert.equal(await $('dialog.finder:visible').count(),1);
+    }
+    await at('/workbench?pubchem=3672');
+    assert.equal(requests.length,initial);
     await find.fill('咖啡因');
     await $('dialog.finder [data-cid="2519"]').click();
     await $('#notes').waitFor();
     assert.equal(await $('#work-title').inputValue(),'Caffeine');
     assert.equal(await $('[data-atom]').count(),24);
     assert.equal(requests.length,initial);
-    check('type a name, follow a public link without sending it, and load a pinned structure in Workbench');
+    check('find by name, correct a typo without opening a model or contacting PubChem, then choose a pinned structure');
   }
   async function routes() {
     for (const [from,to] of name==='chromium'?legacy:legacy.slice(0,1)) {
@@ -238,7 +286,7 @@ async function run(name) {
     await button('Save').click();
     await page.getByText('Saved in this browser',{exact:true}).waitFor();
     await page.goto('/vault');
-    await $('.vault-list a[href*="#workspace="]').click();
+    await $('.vault-list .item-name a[href*="#workspace="]').click();
     assert.equal(await $('#notes').inputValue(),token+' '+secret);
     await action('global-search').click();
     await $('dialog input').fill('caffeine');
@@ -333,6 +381,7 @@ async function run(name) {
     await delayedControls();
     await searches();
     if (name==='chromium') {
+      await spelling();
       await filters();
       await privateSearch();
       await failures();

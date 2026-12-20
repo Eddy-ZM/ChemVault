@@ -4,12 +4,27 @@ export function suppliedSmiles(structure) {
   const field=/^>  <CHEMVAULT_SMILES>\n([^\s]{1,4096})\n\n\$\$\$\$\n?$/.exec(structure.sdf.slice(structure.mol.length));
   return field?.[1]||'';
 }
-export function displayMethod({source,structure}) {
-  if (source.kind!=='import' || !suppliedSmiles(structure)) return source.method;
-  const method=structure.mol.split('\n',3)[2];
-  if (structure.dimension===2 && method==='OpenChemLib 2D diagram') return 'Generated drawing · 2D only';
-  if (structure.dimension===3 && /^OpenChemLib( \/ MMFF94)? estimated conformer \(angstroms\)$/.test(method)) {
-    return 'Local estimate · 3D coordinates (Å)';
-  }
-  return source.method;
+export function isGeneratedDrawing({source,structure}) {
+  return source.kind==='import' && structure.dimension===2 &&
+    structure.mol.split('\n',3)[2]==='OpenChemLib 2D diagram' && !!suppliedSmiles(structure);
+}
+
+export function drawingHint(limitation,mode='workbench') {
+  if (!limitation?.reason) return '';
+  if (!limitation.unknownStereo) return '2D only. '+limitation.reason+' Measurements require 3D coordinates.';
+  const action=mode==='name'?'Choose Edit SMILES or Draw to specify the intended isomer.':
+    mode==='smiles'?'Enter the intended isomer’s SMILES or define its stereochemistry in Draw.':
+    'Choose Edit stereochemistry to specify the intended isomer in a copy.';
+  return '2D only. Stereochemistry is unspecified. '+action+' Measurements require 3D coordinates.';
+}
+
+export function isGeneratedEstimate({source,structure}) {
+  return source.kind==='import' && structure.dimension===3 && !!suppliedSmiles(structure) &&
+    /^OpenChemLib( \/ MMFF94)? estimated conformer \(angstroms\)$/.test(structure.mol.split('\n',3)[2]);
+}
+
+export function displayMethod(workspace) {
+  if (isGeneratedDrawing(workspace)) return 'Generated drawing · 2D only';
+  if (isGeneratedEstimate(workspace)) return 'Local estimate · 3D coordinates (Å)';
+  return workspace.source.method;
 }

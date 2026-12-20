@@ -49,6 +49,18 @@ export function modal(title, body) {
   return el;
 }
 
+export function searchDialog(title, body) {
+  const el=modal(title,body);
+  el.addEventListener('keydown',e=>{
+    if (e.key!=='Escape') return;
+    // Search inputs may clear their text first. WebKit can also dismiss a
+    // dialog during composition. Handle only a completed Escape ourselves.
+    e.preventDefault();
+    if (!e.isComposing && e.keyCode!==229) el.close();
+  });
+  return el;
+}
+
 export function confirmAction(title, detail, action) {
   const el=modal(title,`<p>${esc(detail)}</p><div class="actions end">${button('cancel','Cancel',null,'', 'autofocus')}${button('confirm',action,null,'primary')}</div>`);
   $('[data-action="cancel"]',el).onclick=()=>el.close();

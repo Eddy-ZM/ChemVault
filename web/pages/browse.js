@@ -56,6 +56,7 @@ export function browse(kind,index) {
     <section id="catalog-results" aria-labelledby="result-count">
       <div id="related-compounds"></div>
       <h2 id="result-count" tabindex="-1" aria-live="polite">${all.length.toLocaleString('en-GB')} records</h2>
+      <div id="spelling" role="status" aria-atomic="true"></div>
       <div id="generated-result"></div>
       <div id="external"></div>
       <div id="compound-help"></div>

@@ -42,7 +42,7 @@ export function editorLayout(w) {
     <div class="work-grid">
       <aside id="object-panel" aria-label="Structure and atoms">
         <div class="panel-title"><h2>Structure</h2>${tool('objects','Collapse atom list','panel-left-close')}</div>
-        <div class="object-name">${icon('box',20)}<div><strong>${esc(source.kind==='library'?source.recordKey.slice(9):cid?'PubChem CID '+cid:s.title)}</strong>
+        <div class="object-name${custom?' generated-object':''}">${icon('box',20)}<div><strong>${esc(source.kind==='library'?source.recordKey.slice(9):cid?'PubChem CID '+cid:s.title)}</strong>
           <small>${s.atoms.length} atoms · ${s.bonds.length} bonds</small></div></div>
         <p class="small">${esc(method)}</p>
         <div class="panel-title"><h3>Atoms</h3><span id="selection-size"></span></div>
@@ -53,7 +53,7 @@ export function editorLayout(w) {
           ${tool('objects','Toggle atom list','panel-left','aria-expanded="true" aria-controls="object-panel"')}
           <div class="segmented">
             ${button('2d','2D',null,'',s.layout?'':'disabled')}
-            ${button('3d','3D',null,'',is3D?'':'disabled')}
+            ${button('3d','3D',null,'',is3D?'':'disabled aria-describedby="measure-help"')}
           </div>
           <label class="style-choice"><span class="sr-only">Display style</span><select id="display-style">
             <option value="ball">Ball and stick</option><option value="stick">Sticks</option><option value="space">Large spheres</option>
@@ -61,7 +61,7 @@ export function editorLayout(w) {
           ${tool('labels','Atom labels','tags','aria-pressed="false"')}
           ${tool('inspect','Toggle notes panel','panel-right','aria-expanded="true" aria-controls="inspector"')}
         </div>
-        <div class="viewer" tabindex="0" role="group" aria-label="Structure with ${s.atoms.length} atoms. Use the atom list for keyboard selection. Use arrow keys to rotate and plus or minus to zoom."></div>
+        <div class="viewer" tabindex="0" role="group" aria-label="Structure with ${s.atoms.length} atoms. Use the atom list for keyboard selection. Use plus or minus to zoom.${is3D?' In 3D, use arrow keys to rotate.':''}"></div>
         <div class="view-actions">
           ${tool('left','Rotate left','rotate-ccw')+tool('right','Rotate right','rotate-cw')+tool('up','Tilt up','arrow-up')+tool('down','Tilt down','arrow-down')}
           ${tool('out','Zoom out','minus')+tool('in','Zoom in','plus')+tool('reset','Reset view','maximize')}
