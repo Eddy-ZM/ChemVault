@@ -44,11 +44,35 @@ export function readEditable(structure,signal) {
 // Only unmistakably structural syntax is inferred. Short labels such as NO
 // and CO must never silently become single bonds in a search.
 export function asSmiles(value) {
-  const explicit=/^smiles\s*:\s*(.+)$/i.exec(value);
+  const explicit=/^smiles\s*[:：]\s*(.+)$/i.exec(value);
   if (explicit) return explicit[1];
-  if (/^(?:Cl|Br|[BCNOPSFIbcnops]|\[[^\[\]\s]{1,16}\]|[0-9=#%()\-\\/.])+$/.test(value) &&
-      /[=#@()[\]]|c\d|[CNO]\d.*[CNO]\d/.test(value)) return value;
-  return '';
+  const tokens=value.match(/Cl|Br|[BCNOPSFIbcnops]|\[[^\[\]\s]{1,16}\]|%\d\d|\d|[.()=#:\/\\-]/g);
+  if (!tokens || tokens.join('')!==value || !/^[A-Za-z\[]/.test(value)) return '';
+  if (value.includes('[') || /[=#/\\:.-](?=[A-Za-z])/.test(value)) return value;
+  if (value.endsWith('-') || /^[A-Za-z]+-\d+$/.test(value)) return '';
+  // A repeated subscript in a formula (N2O2) is not a ring closure.
+  const rings=new Map();
+  let atoms=0;
+  for (const token of tokens) {
+    if (/^[A-Za-z]/.test(token)) atoms++;
+    else if (/^[%\d]/.test(token)) {
+      const start=rings.get(token);
+      if (start===undefined) rings.set(token,atoms);
+      else if (atoms-start<2) return '';
+      else rings.delete(token);
+    }
+  }
+  return !rings.size && /[(\d]/.test(value) ? value : '';
+}
+// CCO could be a project label, and CO could be a formula. Only use a
+// plain atom sequence as connectivity when the user chooses SMILES.
+export function simpleSmiles(value) {
+  return /^(?:Cl|Br|[BCNOPSFI])+$/.test(value) ? value : '';
+}
+export function creationInput(term,method) {
+  const q=term.trim();
+  const smiles=asSmiles(q) || (method==='smiles' ? simpleSmiles(q) : '');
+  return {name:smiles?'':safeLabel(q),smiles,method};
 }
 export async function fromQuery(term,signal,dimension='auto',label='') {
   const smiles=asSmiles(term);

@@ -6,7 +6,7 @@ import { lookupCompound } from '../catalog/pubchem.js';
 import { queryText } from '../catalog/search.js';
 import { suggestCompounds } from './name-suggestions.js';
 import { compoundActions, compoundHelp, compoundChoices } from './compound.js';
-import { launchCreator, fromQuery, safeLabel, asSmiles } from '../create/client.js';
+import { launchCreator, fromQuery, safeLabel, creationInput, simpleSmiles } from '../create/client.js';
 
 export function startBrowse(root,kind) {
   const scope=kind==='search'?'all':kind;
@@ -17,7 +17,7 @@ export function startBrowse(root,kind) {
   let worker, sequence=0, timer, active, displayedQuery='';
   let countLocal=null, countPublic=0, generation, draft;
   const clearSuggestions=suggestCompounds(form,
-    q=>q!==displayedQuery && !filters.some(f=>f.value), $('.browse-controls',root));
+    q=>q!==displayedQuery && !filters.some(f=>f.value), $('.browse-controls',root), scope!=='knowledge');
   function stop() {
     active?.abort();
     generation?.abort();
@@ -67,7 +67,7 @@ export function startBrowse(root,kind) {
         <div><p class="small">Generated on this device · ${draft.cid?'From PubChem CID '+draft.cid:draft.origin==='smiles'?'From SMILES':'From a chemical name'}</p>
           <h3>${esc(draft.name)} <span>${formula(draft.formula)}</span></h3>
           <p class="small">${draft.isomers?.length?'This draft keeps the stereochemistry unspecified.':'Review the structure and stereochemistry before saving to My Vault.'}</p>
-          <div class="actions">${button('open-draft','Open in Workbench','box','primary')}${button('edit-draft','Edit structure','pencil-line')}</div>
+          <div class="actions">${button('open-draft','Open in Workbench','box','primary')}${button('edit-draft',draft.limitation?.reason?'Edit structure':'Edit in 3D','pencil-line')}${button('draw-draft','Edit drawing','hexagon')}</div>
           ${isomerChoices(draft)}
         </div></article>`;
       summarize();
@@ -83,13 +83,7 @@ export function startBrowse(root,kind) {
     }
   }
   function startCustom(method) {
-    const q=queryText(input.value);
-    const smiles=asSmiles(q);
-    if (method==='draw'||method==='smiles') {
-      launchCreator({name:smiles?'':q,smiles:method==='smiles'?smiles:'',method});
-      return;
-    }
-    launchCreator({name:smiles?'':q,smiles});
+    launchCreator(creationInput(queryText(input.value),method));
   }
   function externalOption() {
     const q=displayedQuery;
@@ -149,7 +143,7 @@ export function startBrowse(root,kind) {
       ${icon(canCreate?'atom':'search-x',30)}<h2>${related.length?'No matching reading material':'No matching records in ChemVault'}</h2>
       <p>${canCreate?'Create a molecule from a chemical name, SMILES or drawing. You can give it your own name.':'Try the same query across all public records.'}</p>
       <div class="actions">
-        ${canCreate?button('custom-smiles','Enter SMILES','pencil-line','primary')+button('custom-draw','Draw structure','hexagon'):''}
+        ${canCreate?button('custom-smiles',simpleSmiles(queryText(displayedQuery))?'Use as SMILES':'Enter SMILES','pencil-line','primary')+button('custom-draw','Draw structure','hexagon'):''}
         ${limited&&displayedQuery?button('broaden','Search all records','search',canCreate?'':'primary'):''}
         <a class="btn" href="/${kind}">Clear search and filters</a>
       </div></div>`;
@@ -243,6 +237,7 @@ export function startBrowse(root,kind) {
     'custom-draw':()=>startCustom('draw'),
     'open-draft':()=>{if(draft)launchCreator({...draft,generate:true});},
     'edit-draft':()=>{if(draft)launchCreator(draft);},
+    'draw-draft':()=>{if(draft)launchCreator({...draft,method:'draw'});},
     isomer:btn=>{
       const chosen=draft?.isomers?.[Number(btn.dataset.index)];
       if (chosen) launchCreator({...chosen,generate:true});

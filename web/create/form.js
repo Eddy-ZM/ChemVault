@@ -5,7 +5,9 @@ import { encodeAttachment } from '../vault/attachments.js';
 import { checkWorkspace } from '../vault/schema.js';
 import { fromStructure } from '../editor/workspace.js';
 import { drawingHint } from '../chem/generated-record.js';
-import { asSmiles, buildMolecule, fromQuery, readEditable, safeLabel } from './client.js';
+import { initialView } from '../view/geometry.js';
+import { viewer } from '../view/viewer.js';
+import { asSmiles, buildMolecule, fromQuery, readEditable, safeLabel, simpleSmiles } from './client.js';
 
 // The first example needs no stereochemical choice before estimating 3D.
 export const exampleName='2,2-dimethylpentane';
@@ -22,6 +24,10 @@ function controls(original) {
           <label for="chemical-name">Chemical name</label>
           <input id="chemical-name" maxlength="200" placeholder="e.g. ${exampleName}" spellcheck="false">
           <p class="small">Use an English systematic name or a known common name. A formula alone cannot distinguish isomers.</p>
+          <div class="name-recovery" hidden>
+            <p class="small"></p>
+            <div class="actions">${button('supply-smiles','Enter SMILES','pencil-line')}${button('supply-drawing','Draw structure','hexagon')}</div>
+          </div>
           ${button('example-name','Try '+exampleName,null,'quiet')}
         </div>
         <div data-input="smiles" hidden>
@@ -43,7 +49,7 @@ function controls(original) {
         </select>
       </div>
       <div class="builder-preview">
-        <h3>Structure preview</h3>
+        <div class="preview-heading"><h3>Structure preview</h3>${button('toggle-preview','Preview 3D',null,'quiet','hidden')}</div>
         <div class="sketch-preview"></div>
         <div class="preview-description"></div>
       </div>
@@ -84,12 +90,14 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     host.classList.add('creator');
   }
   const form=$('form.builder',host), chem=$('#chemical-name',form), text=$('#molecule-smiles',form);
-  const label=$('#molecule-label',form), geometry=$('select',form), panel=$('.builder-preview',form);
+  const label=$('#molecule-label',form), geometry=$('select',form);
   const status=$('.builder-status',form), preview=$('.sketch-preview',form), details=$('.preview-description',form);
   const hint=$('.geometry-hint',form);
+  const toggle=$('[data-action=toggle-preview]',form), recovery=$('.name-recovery',form);
   const sketch=$('.sketch',form), sketchText=$('.sketch-value',form), stop=$('[data-action=stop]',form);
   const life=new AbortController(), {signal}=life;
   let pending,timer,mode,latest,editor,working=false,changed=false,drawRevision=0;
+  let scene, preview3D=true;
   function cancel() {
     clearTimeout(timer);
     pending?.abort();
@@ -102,6 +110,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   }
   function dispose() {
     cancel();
+    scene?.dispose();
     destroySketch();
     life.abort();
   }
@@ -135,15 +144,30 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     if (latest) message(mode==='name' && !hint.textContent?'Check the proposed structure and stereochemistry before opening.':'');
   }
   function clearPreview() {
+    scene?.dispose();
+    scene=null;
+    toggle.hidden=true;
+    recovery.hidden=true;
     latest=null;
     showHint();
-    preview.innerHTML=icon('atom',42)+'<p>Enter a name or SMILES to see the structure.</p>';
+    preview.innerHTML=icon('atom',42)+'<p>'+(mode==='draw'?'Draw a structure to preview it.':'Enter a name or SMILES to see the structure.')+'</p>';
     details.replaceChildren();
   }
   function show(candidate) {
     latest=candidate;
     showHint();
-    preview.innerHTML=previewImage(candidate,'Molecular connectivity');
+    const spatial=candidate.structure.dimension===3;
+    toggle.hidden=geometry.value==='2d'||!!candidate.limitation?.reason;
+    toggle.textContent=spatial?'Show 2D':'Preview 3D';
+    if (spatial) {
+      preview.innerHTML='<div class="viewer" tabindex="0" role="group" aria-label="Estimated 3D structure. Drag or use arrow keys to rotate. Use plus or minus to zoom."></div><span class="small">Estimated 3D · Drag to rotate</span>';
+      const model=$('.viewer',preview);
+      scene=viewer(model,candidate.structure,initialView('',candidate.structure),{
+        onChange(){},
+        onPick:id=>scene.update([id]),
+        onWarning:()=>{ $('span',preview).textContent='3D display unavailable.'; }
+      });
+    } else preview.innerHTML=previewImage(candidate,'Molecular connectivity');
     details.innerHTML=`<strong>${formula(candidate.formula)}</strong>
       <span class="small">${candidate.cid?'Reference SMILES · PubChem CID '+candidate.cid:candidate.origin==='name'?'Interpreted from the name':'Generated locally'}</span>
       ${mode==='name'?button('use-smiles','Edit SMILES','pencil-line','quiet')+isomerChoices(candidate):''}`;
@@ -161,7 +185,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     pending=new AbortController();
     const request=pending.signal;
     const name=safeLabel(label.value);
-    const dimension=submit?geometry.value:'2d';
+    const dimension=(submit||preview3D)?geometry.value:'2d';
     if (submit) busy(true);
     try {
       if (label.value.trim() && !name) throw new Error('Choose a shorter workspace name without control characters.');
@@ -171,10 +195,13 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
         return;
       }
       message(submit?'Generating on this device…':'Building a preview…');
-      // Reuse only the preview for the exact current text. Resolve a fresh
-      // name on Enter if the preview debounce hasn't completed yet.
       let candidate;
-      if (mode==='name' && latest?.input!==input) {
+      // Opening an unchanged preview must keep the exact coordinates the
+      // user inspected. Never reuse a different input, label or a 2D fallback.
+      if (submit && dimension==='auto' && latest?.structure.dimension===3 &&
+          latest.input===input && latest.customName===name) {
+        candidate=latest;
+      } else if (mode==='name' && latest?.input!==input) {
         candidate=await fromQuery(input,request,dimension,name);
       } else {
         const smiles=mode==='name'?latest.smiles:input;
@@ -183,7 +210,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       }
       request.throwIfAborted();
       if (!submit) {
-        show({...candidate,input});
+        show({...candidate,input,customName:name});
         return;
       }
       const next=await toWorkspace(candidate,original,name);
@@ -207,6 +234,13 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       if (!request.aborted) {
         clearPreview();
         message(errorMessage(error),'error');
+        if (mode==='name' && chem.value.trim() && safeLabel(chem.value)) {
+          const plain=simpleSmiles(chem.value.trim());
+          recovery.hidden=false;
+          $('p',recovery).textContent=plain?'You can explicitly use this text as SMILES, or keep it as a name and draw the structure.':
+            'Keep this name and provide the structure to build a 3D model.';
+          $('[data-action=supply-smiles]',recovery).textContent=plain?'Use as SMILES':'Enter SMILES';
+        }
       }
     } finally {
       if (!signal.aborted && !request.aborted && submit) busy(false);
@@ -216,7 +250,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     cancel();
     clearPreview();
     message();
-    if (mode!=='draw') timer=setTimeout(()=>void build(false),delay);
+    if (mode!=='draw' || editor) timer=setTimeout(()=>void build(false),delay);
   }
   async function startSketch(initialStructure) {
     const revision=++drawRevision;
@@ -227,12 +261,17 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       editor=new CanvasEditor(sketch,{initialMode:'molecule',initialFragment:false});
       if (initialStructure) editor.setMolecule(Molecule.fromMolfile(initialStructure.mol));
       const refresh=event=>{
-        if (event?.type && event.type!=='molecule') return;
+        if (working || (event?.type && event.type!=='molecule')) return;
         if (event?.isUserEvent) changed=true;
         try {
           sketchText.textContent=drawn();
-          message();
-        } catch (error) {message(errorMessage(error),'error');}
+          schedule();
+        } catch (error) {
+          cancel();
+          clearPreview();
+          sketchText.textContent='';
+          message(errorMessage(error),'error');
+        }
       };
       editor.setOnChangeListener(refresh);
       refresh();
@@ -242,13 +281,16 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   }
   async function changeMode(next) {
     if (working || mode===next) return;
-    let source=latest?.structure;
+    // A sketch needs a fresh 2D layout, never a projection of the conformer.
+    let source=latest?.structure.dimension===2?latest.structure:null;
     if (mode==='draw') {
       if (editor) text.value=drawn();
       destroySketch();
     } else if (mode==='name' && next!=='name') {
-      if (!label.value.trim()) label.value=safeLabel(chem.value);
-      if (latest) text.value=latest.smiles;
+      const q=chem.value.trim();
+      const explicit=asSmiles(q) || (next==='smiles' && !latest && simpleSmiles(q));
+      if (!explicit && !label.value.trim()) label.value=safeLabel(chem.value);
+      if (latest || explicit || q) text.value=latest?.smiles||explicit||'';
     }
     if (next==='draw' && !source && text.value.trim()) {
       // Never silently drop an unvalidated SMILES when switching to drawing.
@@ -262,6 +304,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
         source=candidate.structure;
       } catch (error) {
         if (task.aborted) return;
+        if (!mode) await changeMode('smiles');
         message(errorMessage(error)+' Clear the SMILES field to start a new drawing.','error');
         return;
       }
@@ -270,14 +313,16 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     form.dataset.mode=mode;
     for (const field of $$('[data-input]',form)) field.hidden=field.dataset.input!==mode;
     for (const button of $$('[data-action^="by-"]',form)) button.setAttribute('aria-pressed',String(button.dataset.action==='by-'+mode));
-    panel.hidden=mode==='draw';
     schedule(0);
     if (mode==='draw') await startSketch(source);
     else (mode==='name'?chem:text).focus({preventScroll:true});
   }
   stop.onclick=()=>{cancel();busy(false);message('Generation cancelled. Your input is unchanged.');};
   form.onsubmit=event=>{event.preventDefault();void build(true);};
-  geometry.onchange=showHint;
+  geometry.onchange=()=>{
+    preview3D=geometry.value==='auto';
+    schedule(0);
+  };
   form.oninput=event=>{
     changed=true;
     if (event.target===chem || event.target===text) schedule();
@@ -293,6 +338,12 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     'by-smiles':()=>changeMode('smiles'),
     'by-draw':()=>changeMode('draw'),
     'use-smiles':()=>changeMode('smiles'),
+    'supply-smiles':()=>changeMode('smiles'),
+    'supply-drawing':()=>changeMode('draw'),
+    'toggle-preview':()=>{
+      preview3D=!preview3D;
+      schedule(0);
+    },
     isomer:btn=>{
       const choice=latest?.isomers?.[Number(btn.dataset.index)];
       if (choice) example(chem,choice.name);

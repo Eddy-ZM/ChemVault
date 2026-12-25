@@ -1,5 +1,6 @@
 import { compoundNames } from '../catalog/names.js';
-import { search } from '../catalog/search.js';
+import { queryText, search } from '../catalog/search.js';
+import { creationInput } from '../create/client.js';
 import { suggestSpelling } from '../catalog/spelling.js';
 import { lookupCompound } from '../catalog/pubchem.js';
 import { $, searchDialog, onAction, errorMessage, updateStatus } from '../ui/common.js';
@@ -18,7 +19,7 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
     <p class="small finder-hint">Search in English or Chinese, e.g. ibuprofen, 咖啡因 or CID 2519.</p>
     <p class="finder-status" role="status"></p>
     <div class="finder-results"></div>
-    <div class="finder-create">${button('create','Create molecule','plus')}<span class="small">Use a name, SMILES or a drawing on this device.</span></div>
+    <div class="finder-create">${button('create','Create molecule','plus')}<span class="small">Edit a name, SMILES or drawing with a local 3D preview.</span></div>
     <div class="finder-more" hidden>
       ${button('public','Search PubChem','search')}
       <span class="small">Choose Search PubChem to send the name or CID to NCBI PubChem. Your notes and files stay here.</span>
@@ -96,7 +97,7 @@ export function findMolecule({open,initial='',canReplace=()=>true}) {
     async create(){
       const {createMolecule}=await import('../create/form.js');
       if (!dialog.open) return;
-      createMolecule({open,initial:{name:input.value.trim()},canReplace,onDone:()=>dialog.close()});
+      createMolecule({open,initial:creationInput(queryText(input.value)),canReplace,onDone:()=>dialog.close()});
     },
     public:()=>find(true),
     async choose(btn) {

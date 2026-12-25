@@ -1,10 +1,12 @@
 import { compoundNames } from '../catalog/names.js';
-import { search } from '../catalog/search.js';
+import { queryText, search } from '../catalog/search.js';
 import { compoundChoices } from './compound.js';
+import { button } from './html.js';
+import { creationInput, launchCreator, simpleSmiles } from '../create/client.js';
 
 // The search form remains a normal public catalogue search on Enter.
 // Suggestions are inline links, available by Tab without an arrow-key trap.
-export function suggestCompounds(form,canShow=()=>true,after=form) {
+export function suggestCompounds(form,canShow=()=>true,after=form,canCreate=true) {
   const field=form.querySelector('input[type=search]');
   const panel=document.createElement('section');
   panel.className='name-suggestions';
@@ -27,8 +29,22 @@ export function suggestCompounds(form,canShow=()=>true,after=form) {
         const index=await compoundNames();
         if (!form.isConnected || revision!==current || q!==field.value.trim() || !canShow(q)) return;
         const rows=search(index,{q,scope:'molecules'}).slice(0,3);
-        if (!rows.length) return;
-        panel.innerHTML=compoundChoices(rows)+'<p class="small">Edit structure opens Molecule Studio using the selected PubChem CID.</p>';
+        if (rows.length) {
+          panel.innerHTML=compoundChoices(rows)+'<p class="small">Edit structure opens Molecule Studio using the selected PubChem CID.</p>';
+        } else {
+          if (!canCreate) return;
+          const term=queryText(q);
+          const initial=creationInput(term);
+          if (!initial.name && !initial.smiles) return;
+          const plain=simpleSmiles(term);
+          panel.innerHTML=`<p class="small">No matching molecule. Build a private model from a name, SMILES or drawing.</p>
+            <div class="actions">
+              ${button('local-edit',plain?'Use as SMILES':'Create in 3D','box','primary')}
+              ${button('local-draw','Draw structure','hexagon')}
+            </div>`;
+          panel.querySelector('[data-action=local-edit]').onclick=()=>launchCreator(plain?creationInput(term,'smiles'):initial);
+          panel.querySelector('[data-action=local-draw]').onclick=()=>launchCreator(creationInput(term,'draw'));
+        }
         panel.hidden=false;
       } catch { /* Full search remains available if the small index is offline. */ }
     },140);

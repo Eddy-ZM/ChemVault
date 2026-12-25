@@ -14,6 +14,7 @@ export function drawingHint(limitation,mode='workbench') {
   if (!limitation.unknownStereo) return '2D only. '+limitation.reason+' Measurements require 3D coordinates.';
   const action=mode==='name'?'Choose Edit SMILES or Draw to specify the intended isomer.':
     mode==='smiles'?'Enter the intended isomer’s SMILES or define its stereochemistry in Draw.':
+    mode==='draw'?'Define stereochemistry in the drawing or enter the intended isomer’s SMILES.':
     'Choose Edit stereochemistry to specify the intended isomer in a copy.';
   return '2D only. Stereochemistry is unspecified. '+action+' Measurements require 3D coordinates.';
 }

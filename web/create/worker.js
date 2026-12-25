@@ -9,7 +9,7 @@ async function create({smiles,name,dimension}) {
   let image='';
   // For previews use a chemical depiction with implicit heteroatom hydrogens
   // and stereobonds. The browser renders it as an image in an isolated context.
-  if (dimension==='2d') {
+  if (structure.dimension===2) {
     try {
       const drawing=Molecule.fromMolfile(structure.mol);
       image=drawing.toSVG(420,260,'preview',{

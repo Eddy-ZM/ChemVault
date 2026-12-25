@@ -5,7 +5,7 @@ import { Molecule } from 'openchemlib';
 import names from '../web/catalog/compound-names.json' with { type:'json' };
 import templates from '../web/create/public-smiles.json' with { type:'json' };
 import { publicTemplate, resolveName } from '../web/names/resolver.js';
-import { asSmiles, safeLabel } from '../web/create/client.js';
+import { asSmiles, creationInput, safeLabel } from '../web/create/client.js';
 import { suppliedSmiles, displayMethod } from '../web/chem/generated-record.js';
 import { generateStructure } from '../web/chem/generate.js';
 import { parseStructure } from '../web/chem/parse.js';
@@ -51,9 +51,33 @@ test('unknown, ambiguous or incomplete names and bare formulas cannot silently c
     assert.equal(asSmiles(q),'');
   }
   assert.equal(asSmiles('SMILES: CCO'),'CCO');
+  assert.equal(asSmiles('SMILES：CCO'),'CCO');
+  for (const term of ['CO2','N2O2','C2F4O2','C-13','NO3-','B(Cl)3']) assert.equal(asSmiles(term),'',term);
+  for (const term of ['C/C=C\\C','C1CC1','C-C-O','C%10CC%10']) assert.equal(asSmiles(term),term);
+  for (const row of names) {
+    for (const term of [row.name,...row.aliases]) assert.equal(asSmiles(term),'',term);
+  }
   assert.equal(asSmiles('c1ccccc1'),'c1ccccc1');
   assert.equal(asSmiles('C[C@@H](O)CC'),'C[C@@H](O)CC');
   assert.equal(safeLabel(' 酮 A '),'酮 A');
   assert.equal(safeLabel('A\nB'),'');
   assert.equal(safeLabel(null),'');
+});
+
+test('private editor handoff keeps structures, labels and explicit input choices separate',()=>{
+  for (const smiles of ['C[C@@H](O)CC','c1ccccc1','C/C=C\\C','CCO']) {
+    for (const method of ['smiles','draw',undefined]) {
+      assert.deepEqual(creationInput('SMILES: '+smiles,method),{smiles,name:'',method});
+    }
+  }
+  assert.equal(creationInput('CC(=O)O','draw').smiles,'CC(=O)O');
+  for (const q of ['CO','NO','CCO']) {
+    assert.equal(creationInput(q).smiles,'');
+    assert.equal(creationInput(q,'draw').name,q);
+    assert.equal(creationInput(q,'smiles').smiles,q);
+  }
+  for (const q of ['C2H6O','合成产物 37','Project-Q-143']) {
+    assert.deepEqual(creationInput(q,'smiles'),{name:q,smiles:'',method:'smiles'});
+    assert.deepEqual(creationInput(q,'draw'),{name:q,smiles:'',method:'draw'});
+  }
 });

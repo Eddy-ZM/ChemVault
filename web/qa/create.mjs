@@ -21,7 +21,7 @@ async function run(engine,width) {
   const browser=await engine.launch();
   const unexpected=[],errors=[],publicRequests=[];
   async function page() {
-    const pg=await browser.newPage({baseURL,viewport:{width,height:900},serviceWorkers:'block'});
+    const pg=await browser.newPage({baseURL,viewport:{width,height:900},deviceScaleFactor:width===1440?1.5:1,serviceWorkers:'block'});
     pg.setDefaultTimeout(18000);
     pg.on('pageerror',e=>errors.push(e.message));
     await pg.route('**/*',async route=>{
@@ -57,7 +57,69 @@ async function run(engine,width) {
     await action('save').click();
     await $('#save-state').filter({hasText:'Saved in this browser'}).waitFor();
   };
+  const preview3D=async formula=>{
+    await $('.preview-description strong').filter({hasText:formula}).waitFor();
+    await $('.sketch-preview .viewer canvas:not([hidden])').first().waitFor();
+    await fit();
+  };
+  const checkDrawing=async()=>{
+    // A populated sketch must be visible, not just present in the editor model.
+    await p.waitForFunction(()=>{
+      const canvas=document.querySelector('[data-openchemlib-canvas-editor]')?.shadowRoot?.querySelector('canvas[tabindex]');
+      if (!canvas) return false;
+      const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      for (let i=0;i<pixels.length;i+=4) if (pixels[i+3] && pixels[i]<200) return true;
+      return false;
+    },null,{timeout:5000});
+  };
   try {
+    await p.goto('/');
+    await $('#catalogue-query').fill(systematic);
+    await action('local-edit').click();
+    await preview3D('C7H3OBrF2');
+    assert.equal(p.url(),origin+'/workbench?create=1');
+    await action('by-draw').click();
+    await $('.sketch-value').filter({hasText:'Br'}).waitFor();
+    await preview3D('C7H3OBrF2');
+    await checkDrawing();
+    await p.setViewportSize({width:390,height:844});
+    await checkDrawing();
+    assert.ok(await $('.sketch').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+    await p.setViewportSize({width,height:900});
+    assert.equal(await $('#molecule-label').inputValue(),systematic);
+    await action('by-smiles').click();
+    await $('#molecule-smiles').fill('CCO');
+    await preview3D('C2H6O');
+    await action('toggle-preview').click();
+    await $('.sketch-preview .diagram').waitFor();
+    await action('toggle-preview').click();
+    await preview3D('C2H6O');
+    await $('#molecule-smiles').fill('C1CC');
+    await $('.builder-status[data-tone=error]').waitFor();
+    assert.equal(await $('.sketch-preview canvas').count(),0);
+    await p.context().close();
+    p=await page();
+    await p.goto('/');
+    await $('#catalogue-query').fill(label);
+    await action('local-edit').click();
+    await action('supply-smiles').click();
+    assert.equal(await $('#molecule-label').inputValue(),label);
+    assert.equal(await $('#molecule-smiles').inputValue(),'');
+    await $('#molecule-smiles').fill('CC(=O)OC');
+    await preview3D('C3H6O2');
+    await submit();
+    await $('#work-title').waitFor();
+    assert.equal(await $('#work-title').inputValue(),label);
+    assert.ok(await action('measure').isEnabled());
+    await p.context().close();
+    p=await page();
+    await p.goto('/search?'+new URLSearchParams({q:'SMILES：CCOC(=O)C'}));
+    await action('draw-draft').click();
+    await preview3D('C4H8O2');
+    await checkDrawing();
+    assert.equal(await $('.sketch-value').evaluate(el=>!!el.textContent),true);
+    await p.context().close();
+    p=await page();
     await p.goto('/search?q=carvone');
     await action('edit-draft').waitFor();
     assert.match(await $('#generated-result').innerText(),/CID 7439/);
