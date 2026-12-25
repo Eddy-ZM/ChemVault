@@ -1,5 +1,5 @@
 import { workerURL } from '../worker-url.js';
-import { suppliedSmiles } from '../chem/generated-record.js';
+import { stereoPreview, suppliedSmiles } from '../chem/generated-record.js';
 
 export const safeLabel = text => typeof text==='string' && text.length<=200 &&
   !/[\x00-\x1f\x7f\u2028-\u202e\u2066-\u2069]/.test(text) ? text.trim() : '';
@@ -38,7 +38,7 @@ function task(kind,params,signal) {
 export const lookupName=(name,signal)=>task('names',{name},signal);
 export const buildMolecule=(params,signal)=>task('create',params,signal);
 export function readEditable(structure,signal) {
-  return task('create',{mol:structure.mol,smiles:suppliedSmiles(structure)},signal);
+  return task('create',{mol:structure.mol,smiles:suppliedSmiles(structure),stereo:stereoPreview(structure)},signal);
 }
 
 // Only unmistakably structural syntax is inferred. Short labels such as NO
@@ -74,22 +74,22 @@ export function creationInput(term,method) {
   const smiles=asSmiles(q) || (method==='smiles' ? simpleSmiles(q) : '');
   return {name:smiles?'':safeLabel(q),smiles,method};
 }
-export async function fromQuery(term,signal,dimension='auto',label='') {
+export async function fromQuery(term,signal,dimension='auto',label='',stereoIndex) {
   const smiles=asSmiles(term);
   const seed=smiles ? {smiles,origin:'smiles'} : await lookupName(term,signal);
   const name=smiles?'Custom molecule':term;
-  const result=await buildMolecule({smiles:seed.smiles,name:label||name,dimension},signal);
+  const result=await buildMolecule({smiles:seed.smiles,name:label||name,dimension,stereoIndex},signal);
   return {...result,name,origin:seed.origin,cid:seed.cid,isomers:seed.isomers};
 }
 
 // A same-tab click carries an expiring draft, never the structure in a URL.
 // If storage is blocked the destination still offers all three input methods.
 const handoff='chemvault:pending-creation';
-export function launchCreator({name='',smiles='',generate=false,method}={}) {
+export function launchCreator({name='',smiles='',generate=false,method,stereoIndex}={}) {
   let target='/workbench?create=1';
   try {
     const id=crypto.randomUUID();
-    sessionStorage.setItem(handoff,JSON.stringify({id,at:Date.now(),name:safeLabel(name),smiles,generate,method}));
+    sessionStorage.setItem(handoff,JSON.stringify({id,at:Date.now(),name:safeLabel(name),smiles,generate,method,stereoIndex}));
     target+='#draft='+id;
   } catch { /* Open a blank form without persisting data. */ }
   location.assign(target);
@@ -106,7 +106,8 @@ export function takeCreation() {
     const age=Date.now()-data?.at;
     if (data?.id===hash.get('draft') && age>=0 && age<60000 && typeof data.smiles==='string' &&
         data.smiles.length<=4096) return {name:safeLabel(data.name),smiles:data.smiles,generate:data.generate===true,
-          method:['smiles','draw'].includes(data.method)?data.method:undefined};
+          method:['smiles','draw'].includes(data.method)?data.method:undefined,
+          stereoIndex:Number.isSafeInteger(data.stereoIndex) && data.stereoIndex>=0?data.stereoIndex:undefined};
   } catch { /* No current draft. */ }
   return {};
 }

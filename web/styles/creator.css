@@ -42,7 +42,8 @@ dialog.creator{width:min(920px,95vw)}
    changes that size again on fractional display scales, clearing the canvas. */
 .builder .sketch{border:1px solid var(--field);background:#fff;width:100%;height:clamp(370px,46vh,540px);min-width:0;overflow:hidden;touch-action:none}
 .sketch [data-openchemlib-canvas-editor]{display:grid!important;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
-.sketch-value{color:var(--muted);overflow-wrap:anywhere;max-height:5rem;overflow:auto}
+.stereo-preview{margin-top:16px}
+.sketch-value,#stereo-smiles{color:var(--muted);overflow-wrap:anywhere;max-height:5rem;overflow:auto}
 .work-context button[data-action=edit-copy],.work-context button[data-action=new-molecule]{font-size:inherit;padding:6px 2px}
 .object-name.generated-object strong{text-transform:none}
 @media(min-width:1001px) and (max-width:1220px) {

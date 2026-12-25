@@ -11,6 +11,7 @@ assert.ok(['localhost','127.0.0.1','[::1]'].includes(hostname));
 const pubchem='https://pubchem.ncbi.nlm.nih.gov';
 const carvone={CID:7439,Title:'Carvone, (+-)-',MolecularFormula:'C10H14O',InChIKey:'ULDHMXUKGWMISQ-UHFFFAOYSA-N'};
 const smiles='CC1=CC[C@H](CC1=O)C(=C)C';
+const unspecifiedCarvone='CC1=CCC(CC1=O)C(=C)C';
 const label='Private test A-4371';
 const note='Local observation 8137';
 const systematic='4-bromo-3,5-difluorobenzaldehyde';
@@ -61,6 +62,28 @@ async function run(engine,width) {
     await $('.preview-description strong').filter({hasText:formula}).waitFor();
     await $('.sketch-preview .viewer canvas:not([hidden])').first().waitFor();
     await fit();
+  };
+  const assumedCarvone=async index=>{
+    await $('dialog.creator').waitFor({state:'detached'});
+    await $('.stage .viewer canvas:not([hidden])').first().waitFor();
+    await $('#measure-help').filter({hasText:/Assumed stereochemistry \([RS]\)/}).waitFor();
+    assert.ok(await action('measure').isEnabled());
+    const {structure}=JSON.parse(await download()).workspaces[0];
+    assert.equal(structure.dimension,3);
+    assert.ok(structure.sdf.includes('>  <CHEMVAULT_SMILES>\n'+unspecifiedCarvone+'\n'));
+    const metadata=/>  <CHEMVAULT_STEREO_PREVIEW>\n([^\n]+)\n/.exec(structure.sdf);
+    assert.ok(metadata,'Preserve the assumed configuration separately from the unspecified input');
+    const example=JSON.parse(metadata[1]);
+    assert.equal(example.index,index);
+    assert.equal(example.count,2);
+    assert.match(example.label,/^[RS]$/);
+    assert.ok((await $('#measure-help').innerText()).includes('Assumed stereochemistry ('+example.label+')'));
+    const expected=example.label==='R'?smiles:smiles.replace('@','@@');
+    const id=Molecule.fromMolfile(structure.sdf).getIDCode();
+    assert.equal(id,Molecule.fromSmiles(example.smiles).getIDCode());
+    assert.equal(id,Molecule.fromSmiles(expected).getIDCode());
+    await fit();
+    return id;
   };
   const checkDrawing=async()=>{
     // A populated sketch must be visible, not just present in the editor model.
@@ -229,12 +252,73 @@ async function run(engine,width) {
     await fit();
     await p.context().close();
     p=await page();
+    // An unspecified public name opens directly in 3D. Saving an alternative
+    // example must not turn the supplied name into a specific enantiomer.
+    await p.goto('/search?q=carvone');
+    await action('open-draft').click();
+    await $('#work-title').waitFor();
+    assert.equal(await $('#work-title').inputValue(),'carvone');
+    await save();
+    const firstURL=p.url();
+    const first=await assumedCarvone(0);
+    await action('edit-copy').click();
+    await preview3D('C10H14O');
+    assert.equal(await $('#molecule-smiles').inputValue(),unspecifiedCarvone);
+    assert.equal(await $('#molecule-stereo').inputValue(),'0');
+    await $('#molecule-stereo').selectOption('1');
+    await $('.sketch-preview .small').filter({hasText:'Example configuration 2 of 2'}).waitFor();
+    assert.equal(await $('#molecule-smiles').inputValue(),unspecifiedCarvone);
+    await $('#molecule-label').fill('Alternate carvone');
+    await submit();
+    await $('dialog.creator').waitFor({state:'detached'});
+    await save();
+    assert.notEqual(p.url(),firstURL);
+    const second=await assumedCarvone(1);
+    assert.notEqual(first,second);
+    await p.reload();
+    assert.equal(await assumedCarvone(1),second);
+    await p.goto('/vault');
+    await p.goto(firstURL);
+    assert.equal(await assumedCarvone(0),first);
+    await p.context().close();
+    p=await page();
+    // Explicitly save a drawing in the legacy 2D format. On reopen the
+    // conversion makes a new model, preserving the scale-free source drawing.
+    await p.goto('/workbench?create=1');
+    await $('#molecule-geometry').selectOption('2d');
+    await $('#chemical-name').fill('carvone');
+    await $('.sketch-preview .diagram').waitFor();
+    assert.equal(await $('#molecule-stereo').isVisible(),false);
+    await submit();
+    await $('#work-title').waitFor();
+    assert.ok(await action('measure').isDisabled());
+    await save();
+    const flatURL=p.url();
+    const flat=JSON.parse(await download()).workspaces[0].structure;
+    assert.equal(flat.dimension,2);
+    await p.reload();
+    await action('generate-3d').click();
+    await $('.stage .viewer canvas:not([hidden])').first().waitFor();
+    await $('#measure-help').filter({hasText:'Assumed stereochemistry'}).waitFor();
+    await $('#work-title').fill('Generated from a drawing');
+    await save();
+    assert.notEqual(p.url(),flatURL);
+    await assumedCarvone(0);
+    await p.goto('/vault');
+    await p.goto(flatURL);
+    await action('generate-3d').waitFor();
+    assert.ok(await action('measure').isDisabled());
+    assert.equal(JSON.parse(await download()).workspaces[0].structure.sdf,flat.sdf);
+    await p.context().close();
+    p=await page();
     await p.goto('/search?q=carvone');
     await action('isomer').nth(0).click();
     await $('#work-title').waitFor();
     assert.equal(await $('#work-title').inputValue(),'(R)-carvone');
     const r=JSON.parse(await download()).workspaces[0].structure;
     assert.equal(r.dimension,3);
+    assert.doesNotMatch(r.sdf,/CHEMVAULT_STEREO_PREVIEW/);
+    assert.doesNotMatch(await $('#measure-help').innerText(),/Assumed stereochemistry/);
     assert.equal(Molecule.fromMolfile(r.sdf).getIDCode(),Molecule.fromSmiles(smiles).getIDCode());
     await p.context().close();
     p=await page();
@@ -242,18 +326,21 @@ async function run(engine,width) {
     await $('#chemical-name').fill('carvone');
     await action('isomer').nth(1).click();
     await $('.preview-description').filter({hasText:'CID 16724'}).waitFor();
+    assert.equal(await $('#molecule-stereo').isVisible(),false);
     await submit();
     await $('#work-title').waitFor();
     assert.equal(await $('#work-title').inputValue(),'(S)-carvone');
     const s=JSON.parse(await download()).workspaces[0].structure;
     assert.equal(s.dimension,3);
+    assert.doesNotMatch(s.sdf,/CHEMVAULT_STEREO_PREVIEW/);
+    assert.doesNotMatch(await $('#measure-help').innerText(),/Assumed stereochemistry/);
     assert.equal(Molecule.fromMolfile(s.sdf).getIDCode(),Molecule.fromSmiles(smiles.replace('@','@@')).getIDCode());
     assert.notEqual(Molecule.fromMolfile(s.sdf).getIDCode(),Molecule.fromMolfile(r.sdf).getIDCode());
     await fit();
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
     assert.equal(publicRequests.length,1);
-    console.log('PASS',engine.name(),width,'name and direct draft, edit, save, fresh restore, measured original, 2D copy, draw, R/S round trip');
+    console.log('PASS',engine.name(),width,'draft, edit, save, restore, measurements, draw, alternate 3D configurations, 2D upgrade and R/S round trip');
   } finally { await browser.close(); }
 }
 

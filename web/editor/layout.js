@@ -28,6 +28,7 @@ export function editorLayout(w) {
       ${button('find','Find molecule','search','','aria-haspopup="dialog"')}
       ${button('new-molecule','Create molecule','plus','quiet','aria-haspopup="dialog"')}
       ${button('edit-copy',cid?'Edit local copy':'Edit structure','pencil-line','quiet','aria-haspopup="dialog"')}
+      ${!is3D && custom?button('generate-3d','Generate 3D copy','box','quiet','hidden aria-describedby="measure-help"'):''}
       ${cid?studioEdit(cid):''}
       ${source.kind==='library'?'<a class="context-link" href="'+esc(source.links[0].url)+'">'+icon('arrow-left',16)+' '+(source.entryKey?'Back to guide':'Molecule record')+'</a>':''}
       ${cid && source.kind==='import'?linkToSource({label:'PubChem CID '+cid,url:'https://pubchem.ncbi.nlm.nih.gov/compound/'+cid}):''}

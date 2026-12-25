@@ -1,6 +1,6 @@
 import { $, $$, confirmAction, errorMessage, modal, onAction, updateStatus } from '../ui/common.js';
 import { button, esc, formula, icon } from '../ui/html.js';
-import { previewImage, isomerChoices } from './preview.js';
+import { previewImage, isomerChoices, configurationCaption, configurationHint } from './preview.js';
 import { encodeAttachment } from '../vault/attachments.js';
 import { checkWorkspace } from '../vault/schema.js';
 import { fromStructure } from '../editor/workspace.js';
@@ -47,6 +47,11 @@ function controls(original) {
         <select id="molecule-geometry" aria-describedby="geometry-hint">
           <option value="auto">Estimate 3D when possible</option><option value="2d">2D drawing only</option>
         </select>
+        <div class="stereo-preview" hidden>
+          <label for="molecule-stereo">Example configuration</label>
+          <select id="molecule-stereo" aria-describedby="geometry-hint stereo-smiles"></select>
+          <p class="small mono" id="stereo-smiles"></p>
+        </div>
       </div>
       <div class="builder-preview">
         <div class="preview-heading"><h3>Structure preview</h3>${button('toggle-preview','Preview 3D',null,'quiet','hidden')}</div>
@@ -65,7 +70,7 @@ function controls(original) {
   </form>`;
 }
 
-async function toWorkspace(candidate,original,customName) {
+export async function toWorkspace(candidate,original,customName) {
   const {structure}=candidate;
   const title=customName || candidate.name || 'Custom molecule';
   const sdf=new File([structure.sdf],'ChemVault-generated.sdf',{type:'chemical/x-mdl-sdfile'});
@@ -90,7 +95,9 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     host.classList.add('creator');
   }
   const form=$('form.builder',host), chem=$('#chemical-name',form), text=$('#molecule-smiles',form);
-  const label=$('#molecule-label',form), geometry=$('select',form);
+  const label=$('#molecule-label',form), geometry=$('#molecule-geometry',form);
+  const stereoField=$('.stereo-preview',form), configurations=$('#molecule-stereo',form);
+  const stereoSmiles=$('#stereo-smiles',form);
   const status=$('.builder-status',form), preview=$('.sketch-preview',form), details=$('.preview-description',form);
   const hint=$('.geometry-hint',form);
   const toggle=$('[data-action=toggle-preview]',form), recovery=$('.name-recovery',form);
@@ -98,6 +105,8 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   const life=new AbortController(), {signal}=life;
   let pending,timer,mode,latest,editor,working=false,changed=false,drawRevision=0;
   let scene, preview3D=true;
+  const requestedIndex=Number.isSafeInteger(initial.stereoIndex) && initial.stereoIndex>=0 ? initial.stereoIndex : undefined;
+  let stereoIndex=requestedIndex;
   function cancel() {
     clearTimeout(timer);
     pending?.abort();
@@ -139,7 +148,8 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     updateStatus(status,s,tone);
   }
   function showHint() {
-    hint.textContent=geometry.value==='2d'?'2D drawings have no physical scale. Measurements require 3D coordinates.':
+    hint.textContent=latest?.stereo?configurationHint(latest.stereo):
+      geometry.value==='2d'?'2D drawings have no physical scale. Measurements require 3D coordinates.':
       drawingHint(latest?.limitation,mode);
     if (latest) message(mode==='name' && !hint.textContent?'Check the proposed structure and stereochemistry before opening.':'');
   }
@@ -147,6 +157,8 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     scene?.dispose();
     scene=null;
     toggle.hidden=true;
+    stereoField.hidden=true;
+    stereoSmiles.textContent='';
     recovery.hidden=true;
     latest=null;
     showHint();
@@ -154,13 +166,30 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     details.replaceChildren();
   }
   function show(candidate) {
+    scene?.dispose();
+    scene=null;
     latest=candidate;
     showHint();
     const spatial=candidate.structure.dimension===3;
+    const {stereo}=candidate;
+    stereoField.hidden=!spatial || !stereo;
+    if (!stereoField.hidden) {
+      stereoIndex=stereo.index;
+      if (configurations.options.length!==stereo.count) {
+        configurations.replaceChildren(...Array.from({length:stereo.count},(_,index)=>
+          new Option(`Example ${index+1} of ${stereo.count}`,String(index))));
+      }
+      configurations.value=String(stereo.index);
+      stereoSmiles.textContent='Preview SMILES · '+stereo.smiles;
+    } else {
+      if (spatial) stereoIndex=undefined;
+      stereoSmiles.textContent='';
+    }
     toggle.hidden=geometry.value==='2d'||!!candidate.limitation?.reason;
     toggle.textContent=spatial?'Show 2D':'Preview 3D';
     if (spatial) {
-      preview.innerHTML='<div class="viewer" tabindex="0" role="group" aria-label="Estimated 3D structure. Drag or use arrow keys to rotate. Use plus or minus to zoom."></div><span class="small">Estimated 3D · Drag to rotate</span>';
+      const caption=configurationCaption(stereo);
+      preview.innerHTML=`<div class="viewer" tabindex="0" role="group" aria-label="${esc(caption)}. Drag or use arrow keys to rotate. Use plus or minus to zoom."></div><span class="small">${esc(caption)} · Drag to rotate</span>`;
       const model=$('.viewer',preview);
       scene=viewer(model,candidate.structure,initialView('',candidate.structure),{
         onChange(){},
@@ -199,14 +228,20 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       // Opening an unchanged preview must keep the exact coordinates the
       // user inspected. Never reuse a different input, label or a 2D fallback.
       if (submit && dimension==='auto' && latest?.structure.dimension===3 &&
-          latest.input===input && latest.customName===name) {
+          latest.input===input && latest.customName===name && latest.stereo?.index===stereoIndex) {
         candidate=latest;
       } else if (mode==='name' && latest?.input!==input) {
-        candidate=await fromQuery(input,request,dimension,name);
+        candidate=await fromQuery(input,request,dimension,name,stereoIndex);
       } else {
-        const smiles=mode==='name'?latest.smiles:input;
-        const title=name || (mode==='name'?latest.name:'Custom molecule');
-        candidate={...await buildMolecule({smiles,name:title,dimension},request),name:title};
+        const seed=mode==='name'?latest:null;
+        const smiles=seed?.smiles || input;
+        const title=seed?.name || 'Custom molecule';
+        candidate={...await buildMolecule({smiles,name:name||title,dimension,stereoIndex},request),name:title};
+        if (seed) {
+          candidate.origin=seed.origin;
+          candidate.cid=seed.cid;
+          candidate.isomers=seed.isomers;
+        }
       }
       request.throwIfAborted();
       if (!submit) {
@@ -262,7 +297,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
       if (initialStructure) editor.setMolecule(Molecule.fromMolfile(initialStructure.mol));
       const refresh=event=>{
         if (working || (event?.type && event.type!=='molecule')) return;
-        if (event?.isUserEvent) changed=true;
+        if (event?.isUserEvent) { changed=true; stereoIndex=undefined; }
         try {
           sketchText.textContent=drawn();
           schedule();
@@ -281,6 +316,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
   }
   async function changeMode(next) {
     if (working || mode===next) return;
+    if (mode && next==='name') stereoIndex=undefined;
     // A sketch needs a fresh 2D layout, never a projection of the conformer.
     let source=latest?.structure.dimension===2?latest.structure:null;
     if (mode==='draw') {
@@ -323,12 +359,29 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
     preview3D=geometry.value==='auto';
     schedule(0);
   };
+  configurations.onchange=()=>{
+    if (working || !latest?.stereo) return;
+    stereoIndex=Number(configurations.value);
+    changed=true;
+    preview3D=true;
+    // Do not leave the previous conformer under a newly selected example.
+    scene?.dispose();
+    scene=null;
+    preview.replaceChildren();
+    stereoSmiles.textContent='';
+    hint.textContent='';
+    void build(false);
+  };
   form.oninput=event=>{
     changed=true;
-    if (event.target===chem || event.target===text) schedule();
+    if (event.target===chem || event.target===text) {
+      stereoIndex=undefined;
+      schedule();
+    }
   };
   function example(field,value) {
     field.value=value;
+    stereoIndex=undefined;
     changed=true;
     field.focus();
     schedule(0);
@@ -374,6 +427,7 @@ export function createMolecule({root,open,original,canReplace=()=>true,initial={
         const editable=await readEditable(original.structure,request);
         if (request.aborted) return;
         text.value=editable.smiles;
+        stereoIndex=requestedIndex ?? editable.stereoIndex;
         schedule(0);
       } catch (error) {
         if (!request.aborted) message(errorMessage(error)+' You can enter a new structure.','error');

@@ -8,8 +8,8 @@ import { editorLayout } from './layout.js';
 import { findMolecule } from './finder.js';
 import { loadPublicWorkspace } from './pubchem.js';
 import { takePublicChoice } from '../ui/compound.js';
-import { readEditable, takeCreation } from '../create/client.js';
-import { drawingHint, isGeneratedDrawing, isGeneratedEstimate } from '../chem/generated-record.js';
+import { buildMolecule, readEditable, takeCreation } from '../create/client.js';
+import { drawingHint, isGeneratedDrawing, isGeneratedEstimate, stereoPreview } from '../chem/generated-record.js';
 import { compoundNames } from '../catalog/names.js';
 import { $, $$, confirmAction, dismissNotice, errorMessage, failure, modal, notice, onAction, savedURL, updateStatus } from '../ui/common.js';
 import { atomDetail, button, icon, esc, labelAtoms, tool } from '../ui/html.js';
@@ -164,6 +164,8 @@ export async function startEditor(root) {
 function mount(root, w, open, limitation) {
   const {structure:s, view}=w;
   const estimated=isGeneratedEstimate(w);
+  const preview=estimated && stereoPreview(s);
+  let canGenerate=false, generating=false, verifiedLabel='';
   const ctrl=new AbortController(), { signal }=ctrl;
   const small=matchMedia('(max-width: 1000px)');
   const act = name=>$('[data-action="'+name+'"]',root);
@@ -256,14 +258,17 @@ function mount(root, w, open, limitation) {
   small.addEventListener('change',()=>showPanel('canvas'),{signal});
   function selectionHelp() {
     const n=w.selection.length;
-    const text=view.mode==='2d' ? (s.dimension===2?drawingHint(limitation)||'2D drawing · no 3D coordinates to measure.':unavailable?
+    const guide=view.mode==='2d' ? (s.dimension===2?drawingHint(limitation)||'2D drawing · no 3D coordinates to measure.':unavailable?
       '3D display unavailable. You can still annotate or export.':'Switch to 3D to measure distances and angles.') :
       n>3?n+' selected. Deselect atoms to measure 2 or 3, or annotate the group.':
       n===3?'Measure the angle (°). The second atom is the vertex.':
       n===2?'Measure the distance (Å) or select a third atom for an angle.':
       n===1?'1 selected. Pick one more for a distance or two more for an angle.':
+      preview?'Edit structure to compare isomers. Select 2 atoms to measure.':
       estimated?'Local 3D estimate. Check the geometry before use. Select 2 atoms for a distance or 3 for an angle.':
       'Select 2 atoms for a distance (Å) or 3 for an angle (°). Then choose Measure.';
+    const prefix=preview?'Assumed stereochemistry'+(verifiedLabel?' ('+verifiedLabel+')':'')+'. ':'';
+    const text=generating?'Generating a local 3D copy…':prefix+guide;
     const hint=$('#measure-help',root);
     if (hint.textContent!==text || mode==='select' && hint.dataset.tone==='pending')
       updateStatus(hint,text,n>3 && mode==='measure'?'pending':'');
@@ -271,7 +276,7 @@ function mount(root, w, open, limitation) {
   function syncView() {
     const flat=view.mode==='2d';
     for (const name of ['2d','3d','labels']) act(name).setAttribute('aria-pressed',String(name==='labels'?view.labels:view.mode===name));
-    act('3d').disabled=unavailable || s.dimension!==3;
+    act('3d').disabled=unavailable || generating || (s.dimension!==3 && !canGenerate);
     for (const name of ['left','right','up','down']) act(name).disabled=flat || unavailable;
     act('measure').disabled=flat;
     if (flat && mode==='measure') setMode('select');
@@ -407,23 +412,51 @@ function mount(root, w, open, limitation) {
     if (!dirty) return true;
     return confirmAction('Replace unsaved work?','Save or export your current changes before switching molecules to keep them.','Discard and open');
   }
+  async function canOpenCopy() {
+    if (saving) return false;
+    if (!dirty || (!w.annotations.length && !w.measurements.length)) return true;
+    if (!await confirmAction('Save the original first?',
+      'Measurements and annotations refer to the original atoms. Save them with this version before opening the edited copy.',
+      'Save original and continue')) return false;
+    await save();
+    if (dirty) throw new Error('Could not save the original. Your current workspace and draft are unchanged.');
+    return true;
+  }
   async function buildCopy(edit) {
     const {createMolecule}=await import('../create/form.js');
     if (signal.aborted || saving || document.querySelector('dialog[open]')) return;
-    createMolecule({open,original:edit?w:null,canReplace:edit?async()=>{
-      if (!dirty || (!w.annotations.length && !w.measurements.length)) return true;
-      if (!await confirmAction('Save the original first?',
-        'Measurements and annotations refer to the original atoms. Save them with this version before opening the edited copy.',
-        'Save original and continue')) return false;
-      await save();
-      if (dirty) throw new Error('Could not save the original. Your current workspace and draft are unchanged.');
-      return true;
-    }:canReplace});
+    createMolecule({open,original:edit?w:null,canReplace:edit?canOpenCopy:canReplace});
+  }
+  async function generateCopy() {
+    if (!canGenerate || generating || saving) return;
+    generating=true;
+    act('generate-3d').disabled=true;
+    syncView(); selectionHelp();
+    try {
+      const {toWorkspace}=await import('../create/form.js');
+      const {smiles}=await readEditable(s,signal);
+      const result=await buildMolecule({smiles,name:w.title,dimension:'auto'},signal);
+      if (result.structure.dimension!==3) throw new Error(result.warning || 'Could not generate a 3D copy.');
+      if (signal.aborted || document.querySelector('dialog[open]') || !await canOpenCopy()) return;
+      const before=version;
+      const next=await toWorkspace(result,w,w.title);
+      if (signal.aborted || saving || before!==version || document.querySelector('dialog[open]')) return;
+      open(next,true);
+    } catch (error) {
+      if (!signal.aborted) inform(errorMessage(error));
+    } finally {
+      generating=false;
+      if (!signal.aborted) {
+        act('generate-3d').disabled=false;
+        syncView(); selectionHelp();
+      }
+    }
   }
   onAction(root,{
     find:()=>findMolecule({open,canReplace}),
     'new-molecule':()=>buildCopy(false),
     'edit-copy':()=>buildCopy(true),
+    'generate-3d':generateCopy,
     open:async()=>{
       if (dirty && !await confirmAction('Open another file?','Opening a file will replace unsaved changes in this tab. Save or export first to keep them.','Choose file')) return;
       openFile({
@@ -437,7 +470,7 @@ function mount(root, w, open, limitation) {
     },
     objects:()=>togglePanel('objects'),inspect:()=>togglePanel('inspect'),canvas:()=>showPanel('canvas'),
     '2d':()=>{scene.change({mode:'2d'});syncSelection();},
-    '3d':()=>scene.change({mode:'3d'}),
+    '3d':()=>s.dimension===3?scene.change({mode:'3d'}):generateCopy(),
     labels:()=>scene.change({labels:!view.labels}),
     in:()=>scene.zoom(1.16),out:()=>scene.zoom(1/1.16),
     left:()=>scene.rotate(0,-.25),right:()=>scene.rotate(0,.25),
@@ -477,15 +510,24 @@ function mount(root, w, open, limitation) {
   });
   showPanel('canvas'); syncView(); syncSelection(); observations(); files(); setMode('select');
   function explainDrawing(info) {
-    if (signal.aborted || !info?.reason) return;
+    if (signal.aborted || (!info?.reason && !info?.unknownStereo)) return;
     limitation=info;
     const edit=act('edit-copy');
-    if (info.unknownStereo) edit.innerHTML=icon('pencil-line')+'Edit stereochemistry';
+    if (info.unknownStereo && !info.reason && act('generate-3d')) {
+      canGenerate=true;
+      act('generate-3d').hidden=false;
+      act('3d').title='Generate a 3D copy with assumed stereochemistry';
+      syncView();
+    }
     edit.setAttribute('aria-describedby','measure-help');
     $('.work-context',root).classList.add('geometry-notice');
     selectionHelp();
   }
-  if (limitation?.reason) {
+  if (preview) {
+    void readEditable(s,signal).then(()=>{
+      if (!signal.aborted) { verifiedLabel=preview.label; selectionHelp(); }
+    },()=>{ /* An unverified file must not supply a configuration label. */ });
+  } else if (limitation?.reason || limitation?.unknownStereo) {
     explainDrawing(limitation);
     act('edit-copy').focus();
   } else if (!limitation && isGeneratedDrawing(w)) {

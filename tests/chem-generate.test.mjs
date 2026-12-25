@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Molecule } from 'openchemlib';
-import { generateStructure, GenerationError } from '../web/chem/generate.js';
+import { generateStructure, GenerationError, previewSmiles } from '../web/chem/generate.js';
+import { stereoPreview, suppliedSmiles } from '../web/chem/generated-record.js';
 import { exportStructure, measure } from '../web/chem/index.js';
 import { listRecords, parseStructure } from '../web/chem/parse.js';
 
@@ -10,11 +11,12 @@ async function roundTrip(smiles, options) {
   const record = await parseStructure(generated.sdf, 0, 'sdf');
   assert.equal(record.dimension, generated.dimension);
   assert.equal(generated.smiles, smiles.trim());
-  assert.ok(generated.sdf.endsWith('>  <CHEMVAULT_SMILES>\n' + smiles.trim() + '\n\n$$$$\n'));
+  assert.equal(suppliedSmiles(record), smiles.trim());
+  assert.deepEqual(stereoPreview(record), generated.stereo ?? null);
   assert.equal(exportStructure(record, 'sdf'), generated.sdf);
   const restored = Molecule.fromMolfile(exportStructure(record, 'mol'));
   assert.equal(restored.getMolecularFormula().formula, generated.formula);
-  const expected = Molecule.fromSmiles(smiles.trim() === '[HH]' ? '[H][H]' : smiles.trim());
+  const expected = Molecule.fromSmiles(generated.stereo?.smiles || (smiles.trim() === '[HH]' ? '[H][H]' : smiles.trim()));
   assert.equal(restored.getIDCode(), expected.getIDCode(), smiles);
   return { ...generated, record, identity: restored.getIDCode() };
 }
@@ -79,7 +81,7 @@ test('estimated 3D coordinates keep their physical scale, including short bonds'
   assert.ok(angle > 90 && angle < 120);
 });
 
-test('carvone stereoisomers remain distinct and an unspecified centre stays unspecified', async () => {
+test('carvone keeps the original unspecified input and offers both measurable isomers', async () => {
   const a = await roundTrip('C=C(C)[C@H]1CC=C(C)C(=O)C1');
   const b = await roundTrip('C=C(C)[C@@H]1CC=C(C)C(=O)C1');
   assert.equal(a.formula, 'C10H14O');
@@ -89,10 +91,34 @@ test('carvone stereoisomers remain distinct and an unspecified centre stays unsp
     assert.equal(structure.dimension, 3);
     assert.equal(structure.record.atoms.length, 25);
   }
-  const either = await roundTrip('C=C(C)C1CC=C(C)C(=O)C1');
-  assert.equal(either.dimension, 2);
-  assert.match(either.warning, /stereochemistry/);
-  assert.ok(![a.identity, b.identity].includes(either.identity));
+  const input = 'C=C(C)C1CC=C(C)C(=O)C1';
+  const first = await roundTrip(input);
+  const second = await roundTrip(input, { stereoIndex: 1 });
+  assert.deepEqual(new Set([first.identity, second.identity]), new Set([a.identity, b.identity]));
+  assert.deepEqual(new Set([first.stereo.label, second.stereo.label]), new Set(['R', 'S']));
+  for (const example of [first, second]) {
+    assert.equal(example.dimension, 3);
+    assert.equal(example.stereo.count, 2);
+    assert.match(example.warning, /Assumed stereochemistry/);
+    assert.ok(measure(example.record, ['a1', 'a2']) > 0);
+    assert.deepEqual(previewSmiles(input, example.stereo.index), example.stereo);
+  }
+  assert.equal((await roundTrip(input, {dimension:'2d'})).dimension, 2);
+  assert.throws(() => previewSmiles(input, 2), GenerationError);
+});
+
+test('only unspecified sites switch, duplicate isomers collapse and enumeration stays bounded', async () => {
+  const id = s => Molecule.fromSmiles(s).getIDCode();
+  const options = s => [0,1].map(i => previewSmiles(s,i));
+  const partial = 'C[C@H](Cl)C=CC';
+  const choices = options(partial);
+  assert.deepEqual(new Set(choices.map(v => v.label)), new Set(['E','Z']));
+  assert.deepEqual(new Set(choices.map(v => id(v.smiles))), new Set([id('C[C@H](Cl)/C=C/C'),id('C[C@H](Cl)/C=C\\C')]));
+  assert.equal(previewSmiles('CC(F)C(F)C',0).count,3);
+  const many = previewSmiles('CC(F)C(Cl)C(F)C(Br)C(O)C',0);
+  assert.ok(many.count<=16 && many.truncated);
+  assert.equal((await roundTrip('CC=CC')).dimension,3);
+  assert.equal((await roundTrip('CC=CC',{stereoIndex:1})).dimension,3);
 });
 
 test('E/Z, isotope, aromaticity and charge survive the final SDF', async () => {
@@ -110,7 +136,7 @@ test('E/Z, isotope, aromaticity and charge survive the final SDF', async () => {
 });
 
 test('unsupported or user-selected 2D records cannot be measured as physical models', async () => {
-  for (const smiles of ['[Na+].[Cl-]', '[CH3]', '[Fe+2]', 'CC=CC', 'C'.repeat(24)]) {
+  for (const smiles of ['[Na+].[Cl-]', '[CH3]', '[Fe+2]', 'CC=CC.O', 'C'.repeat(24)]) {
     const result = await roundTrip(smiles);
     assert.equal(result.dimension, 2, smiles);
     assert.match(result.warning, /2D/);

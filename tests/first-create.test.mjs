@@ -53,14 +53,14 @@ test('unspecified stereochemistry is explained before generation and after a val
   const {smiles}=await resolveName(name,nameToSmiles);
   const preview=(await request({smiles,name,dimension:'2d'})).result;
   assert.equal(preview.warning,'');
-  assert.match(drawingHint(preview.limitation,'name'),/Stereochemistry is unspecified.*Edit SMILES/);
-  const {structure,limitation}=(await request({smiles,name,dimension:'auto'})).result;
+  assert.match(drawingHint(preview.limitation,'name'),/Stereochemistry is unspecified.*possible isomer/);
+  const {structure,limitation}=preview;
   assert.equal(structure.dimension,2);
   assert.equal(suppliedSmiles(structure),smiles);
   assert.equal(isGeneratedDrawing(workspace(structure)),true);
   assert.deepEqual(limitation,preview.limitation);
   assert.equal(isGeneratedEstimate(workspace(structure)),false);
-  assert.match(drawingHint(limitation),/Edit stereochemistry.*copy.*Measurements require 3D/);
+  assert.match(drawingHint(limitation),/Generate a 3D copy/);
   assert.throws(()=>measure(structure,['a1','a2']),/3D/);
   const html=editorLayout(workspace(structure));
   assert.doesNotMatch(html,/arrow keys to rotate/i);
@@ -69,6 +69,17 @@ test('unspecified stereochemistry is explained before generation and after a val
   }
   const restored=(await request({mol:structure.mol,smiles})).result;
   assert.deepEqual(restored,{smiles,limitation});
+  const built=(await request({smiles,name,dimension:'auto',stereoIndex:1})).result;
+  assert.equal(built.structure.dimension,3);
+  assert.equal(built.stereo.index,1);
+  assert.equal(isGeneratedEstimate(workspace(built.structure)),true);
+  assert.ok(measure(built.structure,['a1','a2'])>0);
+  const data={mol:built.structure.mol,smiles,stereo:built.stereo};
+  assert.equal((await request(data)).result.stereoIndex,1);
+  for (const change of [{index:0},{count:1},{smiles:'C'},{truncated:true},{label:'X'}]) {
+    assert.ok((await request({...data,stereo:{...built.stereo,...change}})).error);
+  }
+  assert.ok((await request({...data,mol:structure.mol})).error);
   assert.match((await request({mol:structure.mol,smiles:'CCO'})).error,/does not reproduce/);
   const chosen=await generateStructure('CC(C)[C@H](CC)C');
   assert.equal(chosen.dimension,3);
