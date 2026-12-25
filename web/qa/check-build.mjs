@@ -222,13 +222,19 @@ try {
   const grammar=[...files].filter(n=>/^v1\/assets\/names-[a-f0-9]{16}\.bin$/.test(n));
   check(grammar.length===1 && read('v1/names/worker.js').includes('/'+grammar[0]),'missing name grammar','v1/names/worker.js');
   const {version}=json('cv/version.json');
+  const manifest=json('deploy-manifest.json');
+  const {buildId}=manifest;
+  check(/^[a-f0-9]{12}$/.test(buildId),'invalid build ID','deploy-manifest.json');
   const modules=[...files].filter(n=>n.startsWith('v1/assets/')&&n.endsWith('.js'));
   check(modules.length>0,'missing split modules','v1/assets');
-  for(const name of modules) check(name.startsWith('v1/assets/'+version+'-'),'wrong release for module',name);
+  for(const name of modules) {
+    check(name.startsWith('v1/assets/'+version+'-') && name.includes('-'+buildId+'-'),'wrong build for module',name);
+  }
+  check(text('v1/app.js').includes('-'+buildId+'-'),'wrong build for entry script','v1/app.js');
+  report.buildId=buildId;
   await inspectCatalog();
   inspectRoutes();
   inspectSitemap();
-  const manifest=json('deploy-manifest.json');
   report.builtAt=manifest.generatedAt;
   for (const name of files) if (!scanned.has(name)) read(name);
   check(manifest.files===report.files-1 && manifest.bytes===report.bytes-read('deploy-manifest.json').length,

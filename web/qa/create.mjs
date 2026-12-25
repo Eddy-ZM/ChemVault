@@ -8,6 +8,8 @@ import { Molecule } from 'openchemlib';
 const baseURL=process.env.CV_PREVIEW||'http://127.0.0.1:8788';
 const {origin,hostname}=new URL(baseURL);
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(hostname));
+const {buildId}=JSON.parse(await readFile('dist/deploy-manifest.json','utf8'));
+assert.match(buildId,/^[a-f0-9]{12}$/);
 const pubchem='https://pubchem.ncbi.nlm.nih.gov';
 const carvone={CID:7439,Title:'Carvone, (+-)-',MolecularFormula:'C10H14O',InChIKey:'ULDHMXUKGWMISQ-UHFFFAOYSA-N'};
 const smiles='CC1=CC[C@H](CC1=O)C(=C)C';
@@ -21,10 +23,17 @@ const flag=async route=>route.fulfill({status:200,headers:{'access-control-allow
 async function run(engine,width) {
   const browser=await engine.launch();
   const unexpected=[],errors=[],publicRequests=[];
+  const runtimeURLs=new Set();
   async function page() {
     const pg=await browser.newPage({baseURL,viewport:{width,height:900},deviceScaleFactor:width===1440?1.5:1,serviceWorkers:'block'});
     pg.setDefaultTimeout(18000);
     pg.on('pageerror',e=>errors.push(e.message));
+    pg.context().on('request',request=>{
+      const url=new URL(request.url());
+      if (url.origin===origin && /^\/v1\/(?:\w+\/worker\.js|create\/resources\.json)$/.test(url.pathname)) {
+        runtimeURLs.add(url.pathname+url.search);
+      }
+    });
     await pg.route('**/*',async route=>{
       const request=route.request(),url=new URL(request.url());
       if (url.origin===pubchem && url.pathname.includes('/name/carvone/')) {
@@ -340,6 +349,9 @@ async function run(engine,width) {
     assert.deepEqual(errors,[]);
     assert.deepEqual(unexpected,[]);
     assert.equal(publicRequests.length,1);
+    for (const url of runtimeURLs) assert.ok(url.endsWith('?v='+buildId),'Stale runtime request: '+url);
+    assert.ok(runtimeURLs.has('/v1/create/worker.js?v='+buildId));
+    assert.ok(runtimeURLs.has('/v1/names/worker.js?v='+buildId));
     console.log('PASS',engine.name(),width,'draft, edit, save, restore, measurements, draw, alternate 3D configurations, 2D upgrade and R/S round trip');
   } finally { await browser.close(); }
 }

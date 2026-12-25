@@ -41,9 +41,10 @@ for (const entry of entries) {
   copyRecursive(source, path.join(outDir, entry), entry);
 }
 
-await buildProduct(outDir);
+const buildId = await buildProduct(outDir);
 const summary = scan(outDir);
 const manifest = {
+  buildId,
   generatedAt: new Date().toISOString(),
   outputDir: "dist",
   files: summary.files,
@@ -53,6 +54,7 @@ const manifest = {
 fs.writeFileSync(path.join(outDir, "deploy-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 console.log(JSON.stringify({
+  buildId,
   outputDir: "dist",
   files: summary.files + 1,
   bytes: summary.bytes + Buffer.byteLength(JSON.stringify(manifest, null, 2)) + 1,

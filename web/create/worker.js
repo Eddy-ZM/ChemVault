@@ -2,9 +2,10 @@ import { Molecule } from 'openchemlib';
 import { generateStructure, GenerationError, previewSmiles } from '../chem/generate.js';
 import { parseStructure } from '../chem/parse.js';
 import { StructureError } from '../chem/limits.js';
+import { workerAssetURL } from '../worker-url.js';
 
 async function create({smiles,name,dimension,stereoIndex}) {
-  const result=await generateStructure(smiles,{name,dimension,stereoIndex,resourceURL:'/v1/create/resources.json'});
+  const result=await generateStructure(smiles,{name,dimension,stereoIndex,resourceURL:workerAssetURL('create/resources.json')});
   const structure=await parseStructure(result.sdf,0,'sdf');
   let image='';
   // For previews use a chemical depiction with implicit heteroatom hydrogens

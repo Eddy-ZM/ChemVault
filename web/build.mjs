@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import path from 'node:path';
 import { build } from 'esbuild';
@@ -37,6 +37,9 @@ function sprite() {
 }
 
 export async function bundle(out) {
+  // Hub can build the same commit more than once, without a Pages commit
+  // variable. Give this entire bundle a single, fresh cache key.
+  const buildId=randomBytes(6).toString('hex');
   // Load the local name parser only when a name needs interpreting. Precompress
   // the data so an edge that skips binary compression never sends 20 MB.
   const grammar=gzipSync(fs.readFileSync('node_modules/nazuchem/dist/nazuchem_bg.wasm'),{level:9});
@@ -45,12 +48,10 @@ export async function bundle(out) {
     entryPoints: ['web/app.js','web/chem/worker.js','web/vault/worker.js','web/catalog/worker.js',
       'web/names/worker.js','web/create/worker.js','web/site.css','web/editor.css','web/secondary.css'],
     outdir:path.join(out,'v1'),outbase:'web',
-    // Workers may change even when the shared design version stays fixed.
-    define:{__CV_BUILD__:JSON.stringify(process.env.CF_PAGES_COMMIT_SHA?.match(/^[\da-f]{12}/i)?.[0]||''),
+    define:{__CV_BUILD__:JSON.stringify(buildId),
       __CV_GRAMMAR__:JSON.stringify('/v1/'+grammarPath)},
-    // A cached miss for a shared module must not follow it into a new shell release.
-    // Keep the content hash for updates within that release.
-    chunkNames:`assets/${designVersion}-[name]-[hash]`,assetNames:'assets/[name]-[hash]',
+    // A cached 404 for a lazy import must not follow it into the next build.
+    chunkNames:`assets/${designVersion}-[name]-${buildId}-[hash]`,assetNames:'assets/[name]-[hash]',
     format:'esm',target:['es2022'],bundle:true,splitting:true,minify:true,legalComments:'eof',
     external:['/assets/*'],
   });
@@ -62,6 +63,7 @@ export async function bundle(out) {
   for (const lib of ['openchemlib','lucide-static','three']) {
     fs.copyFileSync('node_modules/'+lib+'/LICENSE',path.join(out,'v1/'+lib+'-LICENSE.txt'));
   }
+  return buildId;
 }
 
 export async function buildProduct(out) {
@@ -70,7 +72,7 @@ export async function buildProduct(out) {
   const {records,models}=await buildLibrary(migrated.records);
   verifyPins(models);
   const index=makeIndex(records);
-  await Promise.all([bundle(out),emitDesign(path.join(out,'cv'))]);
+  const [buildId]=await Promise.all([bundle(out),emitDesign(path.join(out,'cv'))]);
   // The CDN caches even unversioned entry points. Use the actual output bytes
   // for each script/style and one shared digest for the shell and its preload.
   const digests=new Map();
@@ -140,4 +142,5 @@ export async function buildProduct(out) {
     const html=r.type==='compound'?molecule(r,model):knowledge(r,model,example);
     write(r.url.slice(1)+'.html',html);
   }
+  return buildId;
 }
